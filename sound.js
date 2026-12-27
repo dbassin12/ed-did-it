@@ -6,12 +6,13 @@ const files = new Map();    // the MP3s as downloaded (small)
 const decoded = new Map();  // unpacked (big), the least recently used first
 const KEEP = 6;
 
-export async function loadIndex() { const r = await fetch('voice/index.json'); if (!r.ok) throw new Error(`voice index: ${r.status}`); ({ cuts, slow } = await r.json()); }
+// no-cache: always ask whether a file is still the newest. Old recordings with a new index would say the wrong things.
+export async function loadIndex() { const r = await fetch('voice/index.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(`voice index: ${r.status}`); ({ cuts, slow } = await r.json()); }
 /** The names of all the voice files. */
 export const banks = () => [...new Set([...Object.values(cuts), ...Object.values(slow)].map(([name]) => name))];
 /** Downloads one voice file, so its lines can play without a wait later. */
 export function fetchBank(name) {
-  if (!files.has(name)) files.set(name, fetch(`voice/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(`voice ${name}: ${r.status}`); return r.arrayBuffer(); }).catch((e) => { files.delete(name); throw e; }));
+  if (!files.has(name)) files.set(name, fetch(`voice/${name}.mp3`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`voice ${name}: ${r.status}`); return r.arrayBuffer(); }).catch((e) => { files.delete(name); throw e; }));
   return files.get(name);
 }
 function bank(name) {
