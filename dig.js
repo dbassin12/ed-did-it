@@ -1,5 +1,5 @@
-// Digging up letters. A letter he knows is under one of three or four stones. A new one is big, and he digs it out with his finger, stroke by stroke,
-// the way it is written. Either way it turns into its picture for a moment, so that the letter and its sound stick together.
+// Digging up letters. A letter he knows is under one of three or four stones. A new one is big, and he digs it out with his finger.
+// A dot and a hand show the way it is written, but he may start anywhere and go any way he likes. Either way it turns into its picture for a moment, so that the letter and its sound stick together.
 import { record } from './brain.js';
 import { Mole, INK } from './ed.js';
 import { calm, ed, game, gate, nap, save, speaker, stage } from './game.js';
@@ -53,7 +53,7 @@ async function stones(me, step) {
   good.el.remove(); return { x: good.x, y: good.y };
 }
 
-const PEN = 15, NEAR = 17, AHEAD = 15; // how wide the letter is dug, how far off the line a finger may be, and how far it can get ahead
+const PEN = 15, NEAR = 18, SPOT = 7, ENOUGH = 0.92; // how wide the letter is dug, how far off the line a finger may be, how much one touch digs, and how much of a stroke makes it whole
 /** One big letter, dug out of the dirt with a finger. */
 export async function trace(me, letter) {
   const { left, right, top, W, H } = stage, [a, b] = SPAN[letter], high = 'bdfhkltij'.includes(letter) ? 74 : 50, low = 'gjpqy'.includes(letter) ? 22 : 2;
@@ -62,27 +62,32 @@ export async function trace(me, letter) {
   const lumps = Array.from({ length: 26 }, (_, i) => `<ellipse cx="${left + ((i * 73.7) % W)}" cy="${top + ((i * 137.3) % H)}" rx="${7 + (i % 4) * 3}" ry="${5 + (i % 3) * 2}" fill="${i % 2 ? '#8A5637' : '#643B25'}"/>`).join('');
   const wall = stage.put(`<rect class="soil" x="${left - 40}" y="${top - 40}" width="${W + 80}" height="${H + 80}" fill="#7A4A30"/>${lumps}<g class="letter" transform="translate(${ox} ${oy}) scale(${scale})" fill="none" stroke-linecap="round" stroke-linejoin="round">
     ${draw('rim', INK, PEN + 2)}${draw('hole', '#4A2A1C', PEN)}${draw('done', '#FFE9B0', PEN)}${draw('way', '#FFF6DC', 1.3, 'stroke-dasharray=".1 4.600"')}</g>`, { o: 0 }, 'top');
-  const way = [...wall.el.querySelectorAll('.way path')], lines = [...wall.el.querySelectorAll('.done path')].map((path) => { // each stroke as a row of points for the finger to pass
-    const long = path.getTotalLength(), n = Math.max(1, Math.ceil(long / 1.5)), pts = Array.from({ length: n + 1 }, (_, i) => { const q = path.getPointAtLength((long * i) / n); return { x: q.x, y: q.y }; }); path.style.strokeDasharray = `0 ${long + 50}`; path.style.opacity = 0; return { path, long, pts }; // nothing dug yet
+  const way = [...wall.el.querySelectorAll('.way path')], lines = [...wall.el.querySelectorAll('.done path')].map((path) => { // each stroke as a row of points, to be dug in any order
+    const long = path.getTotalLength(), n = Math.max(1, Math.ceil(long / 1.5)), pts = Array.from({ length: n + 1 }, (_, i) => { const q = path.getPointAtLength((long * i) / n); return { x: q.x, y: q.y }; }); path.style.strokeDasharray = `0 ${long + 50}`; path.style.opacity = 0; return { path, long, pts, dug: pts.map(() => false), whole: false }; // nothing dug yet
   });
   const dot = stage.put(`<g class="pulse"><circle r="21" fill="#4CC24A" ${L(3.6)}/><circle r="8" fill="#fff"/></g>`, { s: 0 }, 'top'), mo = new Mole(); mo.root.set({ x: 0, y: stage.deep + 90, s: 1.25 }); stage.layer.top.append(mo.el); stage.living.add(mo); speaker(mo); me.after(() => stage.drop(mo));
-  let s = 0, k = 0, dug = 0, finger = null, was = null, open = false, over = false; const out = gate(), here = () => place(lines[s].pts[k]);
+  let s = 0, k = 0, dug = 0, spot = null, finger = null, was = null, open = false, over = false; const out = gate(), here = () => place(lines[s].pts[k]); // s, k: where the first bit that is still to be dug starts
   /** Mo digs right behind the finger, and otherwise he watches from below. */
-  const home = () => mo.root.to({ x: 0, y: stage.deep - 26, s: 1.25 }, 380, ease.back), show = () => { const p = here(); dot.set({ ...p, o: finger == null ? 1 : 0 }); if (finger != null) { mo.root.moves.clear(); mo.root.set({ x: p.x, y: p.y + 24, s: 0.62 }); } way.forEach((w, i) => w.setAttribute('opacity', i === s ? 1 : 0.25)); };
+  const home = () => mo.root.to({ x: 0, y: stage.deep - 26, s: 1.25 }, 380, ease.back), show = () => { dot.set({ ...here(), o: finger == null ? 1 : 0 }); if (finger != null && spot) { const p = place(spot); mo.root.moves.clear(); mo.root.set({ x: p.x, y: p.y + 24, s: 0.62 }); } way.forEach((w, i) => w.setAttribute('opacity', lines[i].whole ? 0.25 : 1)); };
   await wall.to({ o: 1 }, 260, ease.out, me.signal); show(); home(); dot.to({ s: 1 }, 300, ease.back);
-  /** Digs as far as this point of the finger reaches. It has to be near the line, and can't jump ahead. */
+  /** Draws the parts of a stroke that have been dug: a row of dashes and gaps. */
+  const strokes = ({ path, long, pts, dug: d }) => { const at = (i) => (long * i) / (pts.length - 1), dash = [0]; let pen = 0; for (let i = 0; i < d.length; i++) if (d[i]) { const from = i; while (d[i + 1]) i++; dash.push(at(from) - pen, at(i) - at(from) + 0.01); pen = at(i) + 0.01; } path.style.strokeDasharray = [...dash, long + 50].join(' '); path.style.opacity = 1; };
+  /** Digs the letter where the finger is: the nearest bit of it, and whatever else is right there. Any stroke, any direction. */
   const reach = (q) => {
-    const { pts, path, long } = lines[s], tap = pts.length < 6; let best = -1, near = NEAR;
-    for (let i = k; i <= Math.min(pts.length - 1, k + AHEAD); i++) { const d = Math.hypot(pts[i].x - q.x, pts[i].y - q.y); if (d < near) { near = d; best = i; } }
-    if (best < 0 || (best === k && !tap)) return; dug += best - k; k = tap ? pts.length - 1 : best; path.style.opacity = 1; path.style.strokeDasharray = `${(long * k) / (pts.length - 1) + 0.01} ${long + 50}`; // the dot of an i is one tap
-    if (dug > 7 || tap) { dug = 0; const p = here(); sound.fx('dirt'); stage.burst(p.x, p.y, DIRT, { n: 3, speed: 150, up: 120, life: 500 }); }
-    if (k < pts.length - 3) return; path.style.strokeDasharray = 'none'; sound.fx('clunk'); if (s === lines.length - 1) { over = true; out.open(); } else { s += 1; k = 0; finger = null; home(); help(); }
+    let near = NEAR, best = null; const far = (p, o) => Math.hypot(p.x - o.x, p.y - o.y); for (const { pts } of lines) for (const p of pts) { const d = far(p, q); if (d < near) { near = d; best = p; } }
+    if (!best) return; spot = best; let whole = false, fresh = 0;
+    for (const l of lines) {
+      if (l.whole) continue; let n = 0; l.pts.forEach((p, i) => { if (!l.dug[i] && far(p, best) <= SPOT) { l.dug[i] = true; n++; } }); if (!n) continue; fresh += n;
+      if (l.dug.filter(Boolean).length >= l.pts.length * ENOUGH || l.pts.length < 6) { l.dug.fill(true); l.whole = whole = true; l.path.style.strokeDasharray = 'none'; l.path.style.opacity = 1; } else strokes(l); // the dot of an i is one tap
+    }
+    if (!fresh) return; dug += fresh; if (dug > 7 || whole) { dug = 0; const p = place(best); sound.fx('dirt'); stage.burst(p.x, p.y, DIRT, { n: 3, speed: 150, up: 120, life: 500 }); }
+    if (whole) sound.fx('clunk'); const next = lines.findIndex((l) => !l.whole); if (next < 0) { over = true; out.open(); } else { s = next; k = lines[s].dug.indexOf(false); }
   };
   const follow = (e) => { const p = stage.where(e), q = { x: (p.x - ox) / scale, y: (p.y - oy) / scale }, from = was ?? q, n = Math.max(1, Math.ceil(Math.hypot(q.x - from.x, q.y - from.y) / 2)); was = q; for (let i = 1; i <= n && finger != null && !over; i++) reach({ x: from.x + ((q.x - from.x) * i) / n, y: from.y + ((q.y - from.y) * i) / n }); show(); };
   const o = { signal: me.signal }; stage.world.addEventListener('pointerdown', (e) => { if (over || !open) return; me.turn(); finger = e.pointerId; was = null; follow(e); }, o);
   addEventListener('pointermove', (e) => { if (e.pointerId === finger && !over) follow(e); }, o); for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, (e) => { if (e.pointerId === finger && !over) { finger = null; show(); home(); help(); } }, o);
-  /** The hand draws the next stroke, from the dot on. */
-  const demo = async (turn) => { const { pts } = lines[s], from = k, h = stage.hand(here().x, here().y), ms = 300 + (pts.length - from) * 24; await turn.live(h.to({ o: 1 }, 200, ease.out, me.signal)); const t0 = performance.now(), off = beat(() => { if (me.now !== turn) { off(); return; } const p = Math.min(1, (performance.now() - t0) / ms); h.set(place(pts[from + Math.round((pts.length - 1 - from) * p)])); }); me.after(off); await turn.wait(ms); off(); h.set({ o: 0 }); };
+  /** The hand draws the next bit, from the dot on. */
+  const demo = async (turn) => { const { pts, dug: d } = lines[s], from = k, more = d.indexOf(true, k), to = more < 0 ? pts.length - 1 : more, h = stage.hand(here().x, here().y), ms = 300 + (to - from) * 24; await turn.live(h.to({ o: 1 }, 200, ease.out, me.signal)); const t0 = performance.now(), off = beat(() => { if (me.now !== turn) { off(); return; } const p = Math.min(1, (performance.now() - t0) / ms); h.set(place(pts[from + Math.round((to - from) * p)])); }); me.after(off); await turn.wait(ms); off(); h.set({ o: 0 }); };
   const help = () => { const turn = me.turn(); turn.again = ask; turn.remind(() => { demo(turn); return turn.say('trace2'); }, 5); };
   const ask = async () => { const turn = me.turn(); turn.again = ask; me.wait(1300).then(() => { open = true; }); await turn.say('this', `a-${letter}`, 0.25, 'it', `snd-${letter}`, 0.25, `snd-${letter}`); demo(turn); await turn.say('trace'); turn.remind(() => { demo(turn); return turn.say('trace2'); }); }; ask();
   await out; me.turn(); dot.el.remove(); home(); mo.look('happy'); sound.fx('star'); stage.burst(0, cy, STAR, { n: 10, speed: 320, up: 260, size: 0.8 }); await me.say('dug');

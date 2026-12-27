@@ -4,8 +4,8 @@
 
 A phone and tablet game for a child who knows some letters and is ready to read first words. Mo the Mole digs up an egg. Out comes Ed, a baby dinosaur who can't read. The child reads a word, and Ed does it.
 
-- **Dig.** One letter of the word is missing. It is under one of the stones: "Dig up the letter that says /b/." A brand new letter is dug out of the dirt with a finger, stroke by stroke, and turns into a picture that starts with its sound.
-- **Slide.** Mo's cart rolls under the word, and each letter sings until the next one takes over: "beeed." There is never a gap between the sounds, because the gaps are what make reading hard.
+- **Dig.** One letter of the word is missing. It is under one of the stones: "Dig up the letter that says /b/." A brand new letter is dug out of the dirt with a finger, starting anywhere and going any way he likes, and turns into a picture that starts with its sound.
+- **Slide.** Mo's cart rolls under the word, and the word is heard as he slides: "beeed." While he keeps moving there is no gap between the sounds, because the gaps are what make reading hard. If he stops on a letter, he hears its sound once.
 - **Pick** the picture that goes with the word, and Ed acts it out. There are 76 words, and every one can be sounded out.
 - In between: **mole talk**, a listening game with nothing to read, **signs**, where a word is heard and then found in print, and **Ed's book**, 28 one-line stories made only of words the child has already read.
 - After about five minutes Ed is sleepy. The child reads "bed," and he goes to bed. That is the place to stop.

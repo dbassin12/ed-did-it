@@ -1,7 +1,7 @@
 """Which short vowel is this: the one in bad, bed, bid, box or bug? Learned from the voice's own words, so it knows this voice only."""
 import numpy as np
 from scipy.fft import dct
-from stretch import SR
+from clean import SR
 V = 'æɛɪɑʌ'; H = 120
 def _bank(n=26, N=1024, lo=150, hi=5500):
     m = lambda f: 2595*np.log10(1+f/700); h = lambda q: 700*(10**(q/2595)-1); p = h(np.linspace(m(lo), m(hi), n+2)); f = np.fft.rfftfreq(N, 1/SR); return np.array([np.maximum(0, np.minimum((f-p[i])/(p[i+1]-p[i]), (p[i+2]-f)/(p[i+2]-p[i+1]))) for i in range(n)])

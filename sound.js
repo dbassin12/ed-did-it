@@ -1,5 +1,5 @@
 // All the sound. The recordings are a few MP3s, cut up by voice/index.json. `cuts` are ordinary clips. `slow` are words in slow motion ("bbbeeed") with
-// a loop inside every sound that can be held, so a sound lasts as long as a finger stays on its letter. The effects are made here from tones and noise.
+// marks where every sound starts and ends, so it can follow a finger along the letters. The effects are made here from tones and noise.
 
 let ctx, voiceBus, fxBus, ear, cuts = {}, slow = {}, speaking = null, sliding = null, asleep = false;
 const files = new Map();    // the MP3s as downloaded (small)
@@ -85,33 +85,39 @@ export function say(line, after = 0, heard = () => {}) {
   });
 }
 
-/** A word in slow motion, played by a finger. `enter(i)` moves on to the i-th sound; it lasts until the next `enter`, `end` or `stop`. */
+/** A word in slow motion, played by a finger. The recording just runs on while the finger does. `enter(i)` lets it go as far as the end of the i-th sound, and
+ *  if the finger stays there, it dies away. `flow` lets it run on into the next one, for a finger that is on its way there. Nothing is ever repeated to fill the time, because that sounds like a robot. */
 export async function slider(word) {
-  const [name, start, long, marks] = slow[word] ?? [], buffer = name && (await bank(name).catch(() => null)), base = start + (buffer?.late ?? 0); let node = null, gain = null, at = -1, alone = 0;
-  const drop = (t, ms = 0.03) => { if (!node) return; gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(0.0001, t + ms); try { node.stop(t + ms + 0.02); } catch { /* already over */ } node = null; };
-  /** Goes to another spot in the recording with a quick crossfade, so there is never a gap. */
-  const go = (from, loop) => {
-    if (!ctx || !buffer) return; const t = ctx.currentTime + 0.005; drop(t);
-    node = ctx.createBufferSource(); gain = ctx.createGain(); node.buffer = buffer; node.connect(gain); gain.connect(voiceBus);
-    gain.gain.setValueAtTime(0.0001, t); gain.gain.linearRampToValueAtTime(1, t + 0.02);
-    if (loop) { node.loop = true; node.loopStart = base + loop[0]; node.loopEnd = base + loop[1]; node.start(t, base + from); gain.gain.setTargetAtTime(0.0001, t + 5, 0.4); } else node.start(t, base + from, Math.max(0.05, long - from));
-  };
-  const before = (i) => (i === 0 ? 0 : marks[i - 1].ls ? marks[i - 1].go : marks[i - 1].at); // a held sound flows on from the end of its hold; a stop like B starts the next sound: "beee"
+  const [name, start, long, marks = []] = slow[word] ?? [], buffer = name && (await bank(name).catch(() => null)), base = start + (buffer?.late ?? 0), last = marks.length - 1;
+  let node = null, gain = null, at = -1, ahead = -1, alone = 0, single = null, from = 0, t0 = 0, upto = 0; // it plays from here, since then, as far as this
+  const now = () => (node ? from + Math.max(0, ctx.currentTime - t0) : upto), runs = () => Boolean(node) && now() < upto;
+  const drop = (ms = 0.08) => { if (!node) return; const t = ctx.currentTime, v = gain.gain.value; gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(v, t); gain.gain.linearRampToValueAtTime(0.0001, t + ms); try { node.stop(t + ms + 0.02); } catch { /* already over */ } node = null; upto = 0; };
+  /** It may go on to here, and dies away just before. */
+  const until = (to) => { const t = ctx.currentTime, v = gain.gain.value, end = t0 + to - from, soft = to < long ? 0.12 : 0.01; upto = to; gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(v, t); gain.gain.linearRampToValueAtTime(1, t + 0.02); gain.gain.setValueAtTime(1, Math.max(t + 0.021, end - soft)); gain.gain.linearRampToValueAtTime(0.0001, Math.max(t + 0.03, end)); };
+  const play = (a, to) => { if (!ctx || !buffer) return; drop(0.03); from = a; t0 = ctx.currentTime + 0.005; node = ctx.createBufferSource(); gain = ctx.createGain(); gain.gain.value = 0.0001; node.buffer = buffer; node.connect(gain); gain.connect(voiceBus); node.start(t0, base + a, Math.max(0.05, long - a)); until(to); };
+  const before = (i) => (i === 0 ? 0 : marks[i - 1].go ?? marks[i - 1].at); // where the i-th sound is picked up: at the end of the one before. A quick one like B is said together with the next: "beee"
+  const quick = (i) => i < last && marks[i].go == null, end = (i) => (i === last ? long : marks[i].go ?? marks[i].at);
   const me = {
-    held: (i) => Boolean(marks?.[i].ls), get at() { return at; }, count: marks?.length ?? 0,
+    /** How many seconds the sound he is at still needs. */
+    get left() { return runs() && marks[at] ? Math.max(0, end(at) - now()) : 0; }, get at() { return at; }, count: marks.length,
     enter(i, only) { // `only` is the recording of just this letter's sound
-      if (speaking) hush(); clearTimeout(alone); sliding = me; at = i; const m = marks?.[i]; if (!m) return;
-      if (m.ls) go(before(i), [m.ls, m.le]); else if (i === marks.length - 1) go(before(i));
-      else { if (ctx) drop(ctx.currentTime + (i ? 0.1 : 0), 0.08); alone = setTimeout(() => { if (sliding === me && at === i) blip(only); }, 330); } // passing over a B, it starts the next sound: "beee". Resting on it, he hears it by itself
+      if (speaking) hush(); clearTimeout(alone); single?.(); single = null; const on = sliding === me && at === i - 1; sliding = me; at = i; if (!marks[i]) return; if (!on) ahead = -1; if (ahead >= i && (runs() || ctx.currentTime - (t0 + upto - from) < 0.4)) return; // it is there already
+      if (quick(i)) { if (!on) drop(); alone = setTimeout(() => { if (sliding === me && at === i && !runs()) single = blip(only); }, 700); return; } // he rests on a B: he hears it by itself, once
+      ahead = i; if (on && runs()) until(end(i)); else play(before(i), end(i));
     },
-    /** Lets go of the last sound and finishes the word. Resolves when it has died away. */
-    end() { clearTimeout(alone); const m = marks?.[at]; if (m?.ls) go(m.go); return new Promise((r) => { setTimeout(() => { if (sliding === me) sliding = null; r(); }, m ? (m.ls ? long - m.go : long - before(at)) * 1000 + 60 : 0); }); },
-    stop() { clearTimeout(alone); if (ctx) drop(ctx.currentTime, 0.08); at = -1; if (sliding === me) sliding = null; },
+    flow() { let i = at + 1; while (i < last && quick(i)) i++; if (i > last || ahead >= i || !runs()) return; ahead = i; until(end(i)); },
+    /** Resolves when the last sound has died away. */
+    end() { clearTimeout(alone); return new Promise((r) => { setTimeout(() => { if (sliding === me) sliding = null; r(); }, (runs() ? upto - now() : 0) * 1000 + 60); }); },
+    stop() { clearTimeout(alone); single?.(); single = null; if (ctx) drop(); at = ahead = -1; if (sliding === me) sliding = null; },
   };
   return me;
 }
-/** Plays one short clip on top of whatever else is going on. */
-export function blip(id, vol = 1) { const c = cuts[id]; if (!ctx || !c) return; bank(c[0]).then((buffer) => { const n = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol; n.buffer = buffer; n.connect(g); g.connect(voiceBus); n.start(ctx.currentTime, c[1] + buffer.late, c[2]); }, () => {}); }
+/** Plays one short clip on top of whatever else is going on. Returns what cuts it short. */
+export function blip(id, vol = 1) {
+  const c = cuts[id]; if (!ctx || !c) return () => {}; const g = ctx.createGain(); let off = false; g.gain.value = vol; g.connect(voiceBus);
+  bank(c[0]).then((buffer) => { if (off) return; const n = ctx.createBufferSource(); n.buffer = buffer; n.connect(g); n.start(ctx.currentTime, c[1] + buffer.late, c[2]); }, () => {});
+  return () => { off = true; g.gain.setTargetAtTime(0, ctx.currentTime, 0.015); };
+}
 /** Mo Talk: a word in pieces. Returns them as something `say` can't do: [from, to] inside the slow recording, faded at both ends. */
 export async function piece(word, from, to, vol = 1) {
   const [name, base] = slow[word], buffer = await bank(name).catch(() => null); if (!ctx || !buffer) return;

@@ -8,6 +8,6 @@
 
 Every line was recorded once or more, and two speech recognizers, Whisper and Parakeet, listened to every recording. The one that was easiest to understand is in the game.
 
-For the cart, Mo said every word in slow motion. Every sound that can be held has a loop inside it, so the cart can wait on a letter for as long as a finger does. Held sounds like "mmm" were cut out of those words, and quick ones like "t" out of words said at a normal speed.
+For the cart, Mo said every word in slow motion. The recordings are played just as they were spoken, and the game only knows where each sound starts and ends. Held sounds like "mmm" were cut out of those words, and quick ones like "t" out of words said at a normal speed.
 
-The scripts are in [tools/voice](tools/voice/README.md). `voice/index.json` says where each clip starts and how long it is, and for the slow words, where each sound begins, loops and ends.
+The scripts are in [tools/voice](tools/voice/README.md). `voice/index.json` says where each clip starts and how long it is, and for the slow words, where each sound begins and ends.
