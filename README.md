@@ -1,0 +1,40 @@
+# Ed Did It!
+
+**Play it: https://dbassin12.github.io/ed-did-it/**
+
+A phone and tablet game for a child who knows some letters and is ready to read first words. Mo the Mole digs up an egg. Out comes Ed, a baby dinosaur who can't read. The child reads a word, and Ed does it.
+
+- **Dig.** One letter of the word is missing. It is under one of the stones: "Dig up the letter that says /b/." A brand new letter is dug out of the dirt with a finger, stroke by stroke, and turns into a picture that starts with its sound.
+- **Slide.** Mo's cart rolls under the word, and each letter sings until the next one takes over: "beeed." There is never a gap between the sounds, because the gaps are what make reading hard.
+- **Pick** the picture that goes with the word, and Ed acts it out. There are 76 words, and every one can be sounded out.
+- In between: **mole talk**, a listening game with nothing to read, **signs**, where a word is heard and then found in print, and **Ed's book**, 28 one-line stories made only of words the child has already read.
+- After about five minutes Ed is sleepy. The child reads "bed," and he goes to bed. That is the place to stop.
+
+The game starts with the letters a to h. When most of the words are going well, Mo digs up the next letter. A grown-up can switch letters on and off: press and hold **Grown-ups**, at the top of the first screen. The same page has tips, every letter sound to listen to, and Start over, which can be taken back.
+
+There is nothing to sign up for, and there are no ads, no coins and no timers. Progress is saved on the device. When the game runs as a Claude page, it is saved with the owner's Claude account too.
+
+Why it works the way it does: [RESEARCH.md](RESEARCH.md).
+
+## Running it yourself
+
+There is nothing to build. In this folder:
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1
+```
+
+Then open http://127.0.0.1:8765. To run the tests: `node --test`
+
+| File | What it does |
+| --- | --- |
+| `app.js` | the title, the egg, home, good night and the page for grown-ups |
+| `steps.js`, `rail.js`, `dig.js` | the steps of a sitting, Mo's cart, and digging for letters |
+| `brain.js` | decides what comes next and how much help to give |
+| `words.js` | the words, and the pages of the book |
+| `lines.js` | what Mo says, and the child's name |
+| `acts.js`, `pages.js` | what Ed does for each word and each page |
+| `sound.js` | plays the voices in `voice/` and makes the sound effects |
+| `game.js`, `stage.js`, `ed.js`, `art.js`, `letters.js`, `pictures.js`, `move.js` | saving and touch, the scenery, the drawings and how they move |
+
+Changing a word or a line means recording it again. The scripts for that, and how to use them, are in [tools/voice](tools/voice/README.md).

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ed Did It!</title>
+<meta name="claude:search" content="A phonics game that teaches young children to read their first words. Dig up a missing letter, slide a mine cart to sound out the word, pick its picture, and a baby dinosaur acts it out. Bright cartoon art with a friendly mole, recorded voices, letter tracing, a listening game and a tiny storybook. A learn-to-read or sounding-out game for preschool and kindergarten.">
+<meta name="description" content="A reading game for young children. You read a word, and a baby dinosaur does it.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Ed Did It!">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8EDCF7">
+<link rel="preload" href="fonts/andika-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="start">
+
+<svg id="back" aria-hidden="true" preserveAspectRatio="none"></svg>
+<svg id="world" preserveAspectRatio="none"></svg>
+
+<header id="title"><h1>Ed Did It!</h1><p>You read it. Ed does it.</p></header>
+
+<button id="go" class="go" hidden aria-label="Keep going"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M12 5.500l7 6.500-7 6.500" fill="none" stroke="currentColor" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button id="play" class="go" disabled aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5.500v13l10.500-6.500z" fill="currentColor" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round"/></svg></button>
+<button id="left" class="turn" hidden aria-label="Back a page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button id="right" class="turn" hidden aria-label="Next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+
+<nav>
+  <button id="home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 11.500L12 4l8.500 7.500M6 10v9.500h12V10M10 19.500v-5.500h4v5.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="book" aria-label="Ed’s book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C9.500 4.500 6 4.200 3 5v13.500c3-.8 6.500-.5 9 1.500 2.500-2 6-2.300 9-1.500V5c-3-.8-6.500-.5-9 1.500zM12 6.500V20" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="again" aria-label="Hear it again"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9.200v5.600c0 .5.400.9.900.9h3.200l4.300 3.700c.6.500 1.500.1 1.500-.7V5.300c0-.8-.9-1.200-1.500-.7L7.100 8.300H3.900c-.5 0-.9.400-.9.900z"/><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M16 8.700a4.700 4.700 0 0 1 0 6.600M18.700 6a8.500 8.500 0 0 1 0 12"/></svg></button>
+  <button id="grown" aria-label="For grown-ups: press and hold"><span>Grown-ups: hold</span></button>
+</nav>
+
+<section id="about" aria-label="For grown-ups">
+  <button id="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/></svg></button>
+  <h2>For grown-ups</h2>
+  <p class="lead">Five minutes a day is plenty, and it works far better with you next to your child than alone. Ed goes to bed after about five minutes, so there is a natural place to stop.</p>
+
+  <h3>Letters in the game</h3>
+  <p>Switch on the letters your child knows. New words come from these letters only. When most of the words are going well, Mo digs up the next letter.</p>
+  <div id="letters" role="group" aria-label="Letters in the game"></div>
+  <p id="counted"></p>
+
+  <h3>Hear the sounds</h3>
+  <p>Say them short and clean: <b>b</b>, not “buh.” Then “b, e, d” slides together into “bed.” Tap one to hear it.</p>
+  <div id="sounds" role="group" aria-label="Hear the sounds"></div>
+
+  <h3>How to help</h3>
+  <ul>
+    <li><b>Read out loud together.</b> When the cart slides, say the sounds along with Mo, without stopping between them: “beeed.”</li>
+    <li><b>Wait a little.</b> If your child is stuck, count to five before you help. Then slide the cart again.</li>
+    <li><b>Praise the reading.</b> “You said every sound!” does more than “You’re so smart!”</li>
+    <li><b>Play mole talk anywhere.</b> In the car: “I see a d… og. What do I see?”</li>
+    <li><b>Read Ed’s book.</b> The book button opens the pages your child can already read. Let your child read them to you.</li>
+    <li><b>Keep reading stories to your child.</b> This game teaches how to work out words. Your stories teach what words mean.</li>
+  </ul>
+
+  <h3>If it’s hard</h3>
+  <p>Children learn to read at very different ages, and many aren’t ready to put sounds together at 4, or even at 5. If it’s a struggle, switch off some letters, play mole talk in the car, and try again in a month.</p>
+
+  <h3>Where the ideas come from</h3>
+  <p>From studies of how children learn to read. No study has tested this game itself.</p>
+  <details>
+    <summary>Show the studies</summary>
+    <ul>
+      <li><b>Slide the sounds together, without stopping.</b> Kindergartners taught “sssaaannn” went on to read new words better than those taught “sss, aaa, nnn.” <a href="https://eric.ed.gov/?id=EJ1295469" target="_blank" rel="noopener noreferrer">Gonzalez-Frey and Ehri, 2021</a></li>
+      <li><b>“Be… d” is the easiest way to hear a word come together,</b> and saying “buh” makes it harder. <a href="https://journals.sagepub.com/doi/abs/10.1080/10862960802629197" target="_blank" rel="noopener noreferrer">Murray and others, 2008</a></li>
+      <li><b>Teach a letter’s name, sound and shape together,</b> and come back to it often. <a href="https://ies.ed.gov/ncee/wwc/PracticeGuide/30" target="_blank" rel="noopener noreferrer">What Works Clearinghouse, 2022</a></li>
+      <li><b>A picture drawn into the letter helps it stick.</b> <a href="https://www.bohrium.com/paper-details/embedded-picture-mnemonics-to-learn-letters/811797128148942848-9814" target="_blank" rel="noopener noreferrer">Shmidman and Ehri, 2010</a></li>
+      <li><b>Change one letter at a time,</b> so a child looks at the whole word. <a href="https://eric.ed.gov/?id=EJ672809" target="_blank" rel="noopener noreferrer">McCandliss and others, 2003</a></li>
+      <li><b>Reading games do little for a child alone, and much more with a grown-up.</b> <a href="https://zendy.io/title/10.1002/rrq.256" target="_blank" rel="noopener noreferrer">McTigue and others, 2020</a></li>
+      <li><b>Promised prizes can make children like a thing less,</b> so there are no coins. <a href="https://bingschool.stanford.edu/news/mark-lepper-intrinsic-motivation-extrinsic-motivation-and-process-learning" target="_blank" rel="noopener noreferrer">Lepper and others, 1973</a></li>
+    </ul>
+  </details>
+  <p id="kept"></p>
+  <p id="tools"><button id="reset" class="pill quiet">Start over</button> <button id="undo" class="pill" hidden>Bring the words back</button></p>
+  <p class="small">Mo’s voice is a computer voice. The letters are set in Andika, a typeface made for new readers.</p>
+</section>
+
+<p id="told" class="unseen" aria-live="polite"></p>
+<script type="module" src="app.js"></script>
+</body>
+</html>

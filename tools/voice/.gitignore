@@ -1,0 +1,9 @@
+__pycache__/
+asr/
+rec/
+slow/
+takes/
+script.json
+*.bin
+*.onnx
+*.wav
