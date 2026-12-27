@@ -22,6 +22,7 @@ add('q','qu.a.ck qu.i.ck'); add('r','r.e.d f.r.o.g c.r.a.b r.o.ck'); add('s','s.
 add('t','h.a.t c.a.t h.o.t s.i.t j.e.t t.e.n'); add('u','m.u.d h.u.g b.u.s r.u.n j.u.m.p d.u.ck t.r.u.ck s.u.n')
 add('v','v.a.n v.e.t'); add('w','w.e.t w.i.g w.i.n s.w.i.m'); add('x','b.o.x f.o.x s.i.x'); add('y','y.e.s y.u.m y.a.k'); add('z','z.i.p b.u.zz')
 add('small','a.n.d i.n o.n g.o.t s.a.t r.a.n')
+add('extra','u.p n.o.t o.dd c.u.p g.u.m p.u.p t.u.b')      # never heard whole: the letter sounds are cut out of these
 W.pop('sock',None)   # SMALL: only used in the book
 if __name__=='__main__':
     print(len(W)); print({t:(v['ph'],v['units']) for t,v in W.items() if t in('Ed','egg','bed','quack','box','milk','truck')})

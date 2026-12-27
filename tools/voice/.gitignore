@@ -1,9 +1,12 @@
 __pycache__/
 asr/
+cut/
+ed/
+raw/
 rec/
 slow/
 takes/
 script.json
-*.bin
-*.onnx
+voices.json
+align-*.json
 *.wav

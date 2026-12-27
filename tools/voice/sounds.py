@@ -1,81 +1,45 @@
-"""Letter names, letter sounds, the picture words, numbers, and what Ed says. sounds.py names|sounds|like|numbers|ed"""
-import sys, json, re, os, numpy as np, soundfile as sf
-what=sys.argv[1]; sys.argv=['rec.py','0','1']
-from rec import *; import say; from say import word, PRE; from stretch import feats
+"""The 26 letter sounds, cut out of recorded words. The ones that can be held come out of a slow-motion word ("mmm" from mom) and are as long as a teacher makes them.
+The ones that can't, like B and T, keep only a breath of the vowel that follows. sounds.py [letters]"""
+import json, os, sys
+import numpy as np, soundfile as sf
+import flat, hold
+from clean import SR, level, loud
 from wordlist import W
-def fade(x,a=.008,b=.02):
-    x=x.copy(); n=max(1,int(a*SR)); m=max(1,int(b*SR)); x[:n]*=np.linspace(0,1,n); x[-m:]*=np.linspace(1,0,m); return x
-def tidy(x,thr=.006,a=.03,b=.08): return lib.trim(x,thr,a,b)
-def put(id,x,c,info): sf.write(f'rec/{id}.wav',x,SR); json.dump(dict(id=id,c=round(float(c),3),info=info),open(f'rec/{id}.json','w'),ensure_ascii=False); print(id,round(float(c),3),round(len(x)/SR,2),info,flush=True)
-def mixes(ph,e=.5,i=.45): return {k:v for k,v in {'ɛ':('ɪ',e),'ɪ':('i',i)}.items() if k in ph}
-if what=='names':
-    NAME=dict(a='ˈA',b='bˈi',c='sˈi',d='dˈi',e='ˈi',f='ˈɛf',g='ʤˈi',h='ˈAʧ',i='ˈI',j='ʤˈA',k='kˈA',l='ˈɛl',m='ˈɛm',n='ˈɛn',o='ˈO',p='pˈi',q='kjˈu',r='ˈɑɹ',s='ˈɛs',t='tˈi',u='jˈu',v='vˈi',w='dˈʌbᵊlju',x='ˈɛks',y='wˈI',z='zˈi')
-    OK=dict(a='a ay eh',b='b be bee',c='c see sea',d='d dee',e='e ee',f='f ef eff',g='g gee',h='h aitch',i='i eye',j='j jay',k='k kay',l='l el ell',m='m em',n='n en',o='o oh',p='p pea pee',q='q queue cue',r='r are',s='s es ess',t='t tea tee',u='u you',v='v',w='w double',x='x ex',y='y why',z='z zee')
-    for l,ph in NAME.items():
-        best=None
-        for sp in (.75,.85,.65):
-            for e in ((.5,.65,.35) if 'ɛ' in ph else (0,)):
-                x,b,f=word(ph,speed=sp,mix={'ɛ':('ɪ',e)} if e else None); r=judge.words(judge.Ear(x).next()); s=sum(r.get(w,0) for w in OK[l].split()); top=sorted([(round(float(v),2),k) for k,v in r.items()],reverse=True)[:3]
-                if best is None or s>best[0]: best=(s,x,(sp,e,top))
-            if best[0]>.9: break
-        put('a-'+l,level(tidy(best[1])),best[0],best[2])
-if what=='like':
-    ONLY=sys.argv[3:] if len(sys.argv)>3 else None
-    for l,t in S['like'].items():
-        ph=mis(phon(t)).strip().rstrip('.'); best=None; Pa=hear.parakeet()
-        for pre in ('ɪt lˈʊks lˈIk ɐ ',PRE,'ɪt sˈɛz, '):
-            for sp in (.75,.85):
-                x,b,f=word(ph,speed=sp,pre=pre,post='!',mix=mixes(ph,.45,.35)); x=tidy(x); h=hear.hear(Pa,level(x.copy())); c=clear(t,h)
-                if l=='j' and norm(h)==['joey']: c=1
-                if best is None or c>best[0]: best=(c,x,(pre,sp,h))
-                if c==1: break
-            if best[0]==1: break
-        put('like-'+l,level(best[1]),best[0],best[2])
-if what=='numbers':
-    PH=['zˈɪɹO','wˈʌn','tˈu','θɹˈi','fˈɔɹ','fˈIv','sˈɪks','sˈɛvən','ˈAt','nˈIn','tˈɛn','ɪlˈɛvən','twˈɛlv']; Pa=hear.parakeet()
-    for n,(t,ph) in enumerate(zip(S['numbers'],PH)):
-        best=None
-        for sp in (.75,.85,.65):
-            x,b,f=word(ph,speed=sp,post='!',mix=mixes(ph,.5,.5) if n!=0 else None); x=tidy(x); h=hear.hear(Pa,level(x.copy())); c=clear(t,h) if norm(h)!=[str(n)] else 1; r=judge.Ear(x).word(t); s=c*.5+r*.5
-            if best is None or s>best[0]: best=(s,x,(sp,h,round(float(r),2)))
-            if s>.9: break
-        put(f'n-{n}',level(best[1]),best[0],best[2])
-if what=='ed':
-    R='ed add id bed aid head it at'.split(); up=lambda *p: (lambda n: np.interp(np.linspace(0,1,n),np.linspace(0,1,len(p)),p))
-    def ed(curve,speed,voice,m,ph='ˈɛd',post='!',dur=None):
-        pre='ɪt sˈɛz, '; s=pre+ph+post; at=[len(pre)+i for i,q in enumerate(ph) if q=='ɛ']; mx={k:('ɪ',m) for k in at}; d=timing(s,voice,speed,None,mx).copy(); n0=len(pre)+1; d[n0-1]=max(d[n0-1],10)
-        if dur: 
-            for i,q in enumerate(ph):
-                if q=='ɛ': d[n0+i]=dur
-        c=np.cumsum(d); a0=int(c[n0-1])*2; a1=int(c[n0+len(ph)-1])*2
-        def f0(f,_): g=f.copy(); k=curve(a1-a0+8); lo=max(0,a0-4); seg=g[lo:lo+len(k)]; g[lo:lo+len(k)]=np.where(True,k[:len(seg)],seg); return g
-        a,_,_,_=run(s,voice=voice,dur=d,f0=f0,mix=mx); st=int((c[n0-1]*.025-.12)*SR); return tidy(a.astype(float)[st:])
-    WANT=dict(hi=(up(300,385,350,280),.85,10),ask=(up(285,300,360,420),.8,11),sad=(up(310,285,245,215),.72,13),sleepy=(up(270,250,220,195),.62,16),wow=None,gab=None); one={}
-    for k,w in WANT.items():
-        if not w: continue
-        best=None
-        for voice in ('af_bella','af_heart','af_nicole:.4+af_bella:.6'):
-            for m in (.5,.6,.7,.4):
-                x=ed(w[0],w[1],voice,m,dur=w[2],post='?' if k=='ask' else '!'); r,tot=judge.Ear(x).choose(R); s=r['ed']*min(1,tot/.4)
-                if best is None or s>best[0]: best=(s,x,(voice,m,round(tot,2),{a:round(v,2) for a,v in r.items() if v>.03}))
-            if best[0]>.85: break
-        one[k]=best; put('ed-'+k,level(best[1]),best[0],best[2])
-    voice,m=one['hi'][2][:2]; j=lambda cs,gap: np.concatenate(sum([[level(c.copy()),np.zeros(int(gap*SR))] for c in cs],[])[:-1])
-    a=ed(up(310,370,320),.95,voice,m,dur=7); b=ed(up(350,450,350),.9,voice,m,dur=10); put('ed-wow',j([a,b],.06),1,'two')
-    cs=[up(300,350,290),up(370,330,300),up(280,310,380),up(390,410,340),up(330,275,260),up(290,380,430),up(410,340,260)]; put('ed-gab',j([ed(c,1.05,voice,m,dur=5+(i%3)*2) for i,c in enumerate(cs)],.05),1,'seven')
-if what=='sounds':
-    import stretchw; from stretchw import make
-    os.makedirs('takes',exist_ok=True)
-    EXTRA=dict(up=('ˈʌp',[['u',0,2],['p',2,3]]),not_=('nˈɑt',[['n',0,1],['o',1,3],['t',3,4]]),odd=('ˈɑd',[['o',0,2],['d',2,3]]))
-    for t,(ph,u) in EXTRA.items():
-        W[t]=dict(ltr='extra',ph=ph,units=u); x,b,f=word(ph,speed=.8,hz=200); sf.write(f'takes/{t}_flat.wav',x,SR); json.dump(dict(p=1,b=[float(v) for v in b]),open(f'takes/{t}_flat.json','w'))
-    HELD=dict(a='add',e='Ed',i='in',o='on',u='up',f='fan',h='hat',l='leg',m='mom',n='not_',r='red',s='sad',v='van',w='wet',y='yes',z='zip')
-    for l,t in HELD.items():
-        y,mk=make(t,loop_s=.24); k=mk[0]; long=.36 if l=='h' else .62; e=min(k['le'],k['at']+int(long*SR)); x=fade(y[max(0,k['at']-int(.01*SR)):e],.012,.11); put('snd-'+l,level(x,-17 if l not in 'hf' else -21),1,t)
-    x,_=sf.read('takes/box_nat.wav'); J=json.load(open('takes/box_nat.json')); L,V,M,tt=feats(x); b=J['b']; ph=W['box']['ph']; a=b[-3]-.06       # x: from the K closure to the end of the S
-    x=x[int((a+.0)*SR):]; i=np.where(np.abs(x)>.004)[0]; put('snd-x',level(fade(x[:min(len(x),i[-1]+600)],.03,.05),-19),1,'box')
-    y,mk=make('quack'); k=mk[0]; put('snd-q',level(fade(y[k['at']:min(k['ls']+int(.10*SR),k['le'])],.004,.08)),1,'quack')
-    for l,p in dict(b='b',c='k',d='d',g='ɡ',j='ʤ',k='k',p='p',t='t').items():
-        x,b,f=word(p+'ˈʌ',speed=.8,hz=200); L,V,M,tt=feats(x); h=np.convolve(np.abs(np.diff(x,prepend=0)),np.ones(96)/96,'same'); a=max(0,int((b[0]-.16)*SR)); z=int((b[1]+.05)*SR); r=h[a:z]; top=r.max(); on=a+int(np.where(r>top*.35)[0][0])   # on: the burst
-        v=np.where((tt>on/SR+.004)&(V>.9)&(L>L.max()-14))[0]; voice=tt[v[0]] if len(v) else on/SR+.05
-        end=max(voice+.075,on/SR+.10); st=on-int((.045 if l in 'bdgj' else .012)*SR); y=x[st:int(end*SR)]; put('snd-'+l,level(fade(y,.006,.055),-18),1,(round(on/SR,3),round(voice,3),round(end,3)))
+only = sys.argv[1] if len(sys.argv) > 1 else None; os.makedirs('rec', exist_ok=True); D = os.environ.get('SLOW', 'slow')
+HELD = dict(a='add dad:1 bad:1 mad:1 sad:1', e='egg Ed bed:1 red:1 fed:1 ten:1', i='in dig:1 big:1 did:1 sit:1 six:1', o='on odd hop:1 dog:1 pop:1 hot:1', u='up tub:1 mud:1 bus:1 duck:1 cup:1', f='fan fox fed fell', h='hop hat hug hot hen', l='leg log lid', m='mom mad mud milk', n='not sun:2 fan:2 win:2',
+            r='red run rock ran', s='sun sad sat six bus:2', v='van vet', w='wet win wig', y='yes yum yak', z='zip buzz:2')
+SHORT = dict(b='bus big box bad', c='cup cat can cab', d='duck dig dad dog', g='gum got gab', j='jump jam jig jet', k='kid kick kiss', p='pup pop', t='tub ten')
+def fade(x, a, b): x = x.copy(); n, m = max(1, int(a*SR)), max(1, int(b*SR)); x[:n] *= np.linspace(0, 1, n); x[-m:] *= np.linspace(1, 0, m)**1.3; return x
+def put(l, x, db, source): sf.write(f'rec/snd-{l}.wav', level(x, db), SR); json.dump(dict(source=source), open(f'rec/snd-{l}.json', 'w')); print(l, f'{len(x)/SR:.2f} s from', source, flush=True)
+def slow(w): info = json.load(open(f'{D}/{w}.info')); return sf.read(f'{D}/{w}.wav')[0], json.load(open(f'{D}/{w}.json')), info
+for l, places in HELD.items():
+    if only and l not in only: continue
+    best = None
+    for p in places.split():
+        w, u = (p.split(':')+[0])[:2]; u = int(u)
+        try: x, marks, info = slow(w); m = marks[u]; m['ls']
+        except (FileNotFoundError, KeyError): continue
+        s = info['said']+.5*info['slow']+.5*info['rest']-(.6 if m['g'] in info['short'] else 0)-max(0, info['stray']-2)*.05+min(.3, (m['go']-m['at'])/SR)*.6
+        if best is None or s > best[0]+.05: best = s, w, u, x, m
+    if not best: print(l, 'NOTHING TO CUT IT FROM'); continue
+    s, w, u, x, m = best; n = int((.36 if l == 'h' else .62)*SR); a = max(0, m['at']-int(.01*SR)) if u == 0 else m['at']+int(.03*SR); y = x[a:m['le']]; y = np.concatenate([y]+[x[m['ls']:m['le']]]*max(0, -(-(n-len(y))//(m['le']-m['ls']))))
+    r = loud(y); late = int(np.argmax(r > r.max()*.15))*120; y = np.concatenate([y[max(0, late-int(.01*SR)):]]+[x[m['ls']:m['le']]]*(late//(m['le']-m['ls'])+1))                    # no silence in front
+    put(l, fade(y[:n], .012, .12), -21 if l in 'hf' else -17, f'{w} ({s:.2f})')
+A = json.load(open('align-w.json'))
+def said(w):
+    """The clearest take of a single word, where its sounds start, where its stops burst, and how sure the recognizer was."""
+    J = json.load(open(f'takes/{w}.json')); f = f"cut/w-{w}.{J['take']}.wav"; return hold.begin(sf.read(f)[0]), A[f]['cuts'], A[f]['burst'], J['p']
+for l, places in SHORT.items():
+    if only and l not in only: continue
+    best = None
+    for w in places.split():
+        try: x, cuts, burst, p = said(w)
+        except (FileNotFoundError, KeyError): continue
+        edge = np.convolve(np.abs(np.diff(x, prepend=0)), np.ones(96)/96, 'same'); a = max(0, int((burst[0]-.03)*SR)); r = edge[a:int((burst[0]+.04)*SR)]; on = a+int(np.where(r > r.max()*.35)[0][0])       # the burst
+        t, f = flat.tune(x, 65, 330); size = loud(x); k = [q for q in np.where((f > 0) & (t > on/SR+.004))[0] if size[min(len(size)-1, int(t[q]*200))] > size.max()*.2]; voice = float(t[k[0]]) if k else on/SR+.05                    # and where the voice starts
+        s = p-abs(voice-on/SR-(.012 if l in 'bdgj' else .06))*2
+        if best is None or s > best[0]+.05: best = s, w, x, on, voice
+    if not best: print(l, 'NOTHING TO CUT IT FROM'); continue
+    s, w, x, on, voice = best; put(l, fade(x[max(0, on-int((.045 if l in 'bdgj' else .012)*SR)):int(max(voice+.075, on/SR+.10)*SR)], .006, .055), -18, f'{w} ({s:.2f})')
+if not only or 'x' in only: x, cuts, _, _ = said('box'); edge = np.convolve(np.abs(np.diff(x, prepend=0)), np.ones(96)/96, 'same'); a, b = int(cuts[2]*SR), int((cuts[3]+.02)*SR); on = a+int(np.where(edge[a:b] > edge[a:b].max()*.35)[0][0]); put('x', fade(x[max(0, on-int(.012*SR)):int((cuts[-1]+.02)*SR)], .01, .05), -19, 'box')
+if not only or 'q' in only: x, marks, _ = slow('quack'); m = marks[0]; put('q', fade(x[max(0, m['at']-int(.01*SR)):min(m['ls']+int(.10*SR), m['le'])] if 'ls' in m else x[m['at']:m['at']+int(.3*SR)], .004, .08), -17, 'quack')

@@ -48,7 +48,7 @@ class Ear:
         """Chance of this spelling, however Whisper cuts it into pieces."""
         if not text: return 1.
         p=s.next(pre); tot=0; opts=sorted(((float(p[ID[text[:k]]]),k) for k in range(1,len(text)+1) if text[:k] in ID),reverse=True)[:2]
-        return sum(q*(s.say(text[k:],pre+(ID[text[:k]],)) if q>1e-4 else 0) for q,k in opts)
+        return sum(q*(s.say(text[k:],pre+(ID[text[:k]],)) if q>4e-3 else 0) for q,k in opts)
     def word(s, t): return sum(s.say(v) for v in {' '+t.lower(),' '+t.capitalize(),t.capitalize(),t.lower()})
     def choose(s, cands):
         r={c:s.word(c) for c in cands}; n=sum(r.values())+1e-12; return {c:v/n for c,v in r.items()}, sum(r.values())
