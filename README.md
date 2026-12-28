@@ -2,6 +2,8 @@
 
 **Play it: https://dbassin12.github.io/ed-did-it/**
 
+**[Ed’s Trail](https://dbassin12.github.io/ed-did-it/?trail)** Tap the folded map on the title screen or word shelf. Hop across lily pads, find a pearl, fill a word train, trace letters with fireflies, deliver mail and share apples at a family picnic. Pick any stop and use the speaker to hear a clue again. Stars for these six adventures stay in this browser, separate from reading progress.
+
 **[Where’s Mommy?](https://dbassin12.github.io/ed-did-it/?family)** Tap the heart on the title screen or word shelf to visit Ed’s family. Tap a parent to hear a greeting, a card to hear the word, or Ed to replay. The orange arrow starts a listening game. The visit leaves lesson progress alone. Reading **dad** in a regular lesson also brings both parents out to say hello.
 
 For a returning reader, use the same phone and browser or Home Screen icon as before. That is where the game keeps the words, letters, stars, and book pages.
@@ -37,6 +39,8 @@ Then open http://127.0.0.1:8765. To run the tests: `node --test`
 | `steps.js`, `rail.js`, `dig.js` | the steps of a sitting, Mo's cart, and digging for letters |
 | `family.js`, `hello.js` | the parents’ visit and replay controls |
 | `brain.js` | decides what comes next and how much help to give |
+| `trail.js`, `trail-words.js`, `glow.js` | map, six activities, word choices and map stars |
+| `trail-art.js`, `scenery.js` | illustrations for the map and adventures |
 | `play.js` | balloon and cookie games and optional shelf practice |
 | `words.js` | the words, and the pages of the book |
 | `lines.js` | what Mo says, and the child's name |

@@ -7,6 +7,8 @@
 
 ## How the voices were made
 
+Mo’s 20 lines for Ed’s Trail were recorded with Google Gemini’s Iapetus voice. The game plays them from `voice/trail.mp3` without contacting Gemini.
+
 For the original narration, every line was recorded once or more, and two speech recognizers, Whisper and Parakeet, listened to every recording. The one that was easiest to understand is in the game.
 
 For the cart, Mo said every word in slow motion. The recordings are played just as they were spoken, and the game only knows where each sound starts and ends. Held sounds like "mmm" were cut out of those words, and quick ones like "t" out of words said at a normal speed.

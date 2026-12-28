@@ -96,3 +96,17 @@ body:not([data-scene=home]) #games { display: none; }
 body:is([data-scene=balloons],[data-scene=cookies]) #world > .top { pointer-events:none; }
 .tile.needed rect { fill:#694323; stroke:#ffda57; stroke-width:5; stroke-dasharray:none; }
 :is(.balloon,.cookie):is(:focus-visible,.down) .rim { stroke:#fff; stroke-width:7; }
+
+/* Ed's Trail */
+body:not([data-scene=start],[data-scene=home]) #trail {display:none}
+#trail {background:#fff8d9;padding:8px}
+body:is([data-scene=journey],[data-scene=trail]) #world > .top {pointer-events:none}
+.stop.down, .trail-choice.down {filter:brightness(1.12)}
+.stop:focus-visible circle, .trail-choice:focus-visible rect {stroke:#f46600;stroke-width:6}
+.trail-choice.reading rect:first-child {fill:#ffdf62;stroke:#b34910;stroke-width:5}
+.read rect:first-child {fill:#bff68a}
+@media(max-width:367px) {
+  body:is([data-scene=start],[data-scene=home]) nav {gap:6px;left:7px;right:7px}
+  body:is([data-scene=start],[data-scene=home]) nav button {width:44px;height:44px;padding:8px}
+  body:is([data-scene=start],[data-scene=home]) #grown {width:auto; padding:0 10px; font-size:13px}
+}

@@ -8,6 +8,7 @@ import { DIRT, STAR } from './dig.js';
 import { INK } from './ed.js';
 import { $, clear, ed, enter, game, gate, keepOld, link, named, nap, perform, press, recall, save, stage, surely } from './game.js';
 import { ease, tween } from './move.js';
+import { trailButton, openTrail, exitTrail } from './trail.js';
 import { practice } from './play.js';
 import * as sound from './sound.js';
 import { print } from './stage.js';
@@ -87,6 +88,7 @@ function home() {
     heart.hidden = false;
     me.tap(heart, () => familyStart(home));
   }
+  trailButton(me,home);
   practice(me, home);
   $('#book').classList.toggle('none', !Object.keys(game.state.read).length); me.refit = home;
   const cols = Math.max(2, Math.min(7, Math.floor((stage.W - 16) / 126))), size = cols * 2, last = Math.max(0, Math.ceil(words.length / size) - 1), at = Math.min(shelf, last), l = $('#left'), r = $('#right');
@@ -123,6 +125,7 @@ function about(back) {
 // ---------- the title ----------
 // The normal URL still opens the regular game. The family link is just a shortcut.
 const heart = $('#family');
+let firstTrail = new URLSearchParams(location.search).has('trail');
 let ready = false, firstVisit = new URLSearchParams(location.search).has('family');
 if (firstVisit) document.body.dataset.family = 'visit';
 function familyStart(back = title) {
@@ -133,7 +136,8 @@ function familyStart(back = title) {
 }
 function title(opening = false) {
   const me = enter('start'), known = found(game.state).length > 0, play = $('#play'); settle(); stage.moveIn(-152); play.disabled = !ready; play.classList.toggle('ready', ready);
-  $('#title p').textContent = firstVisit ? 'Where’s Mommy?' : 'You read it. Ed does it.';
+  if (ready && !firstVisit) trailButton(me,()=>{ firstTrail=false; title(); });
+  $('#title p').textContent = firstTrail && !firstVisit ? 'Ed’s Trail' : firstVisit ? 'Where’s Mommy?' : 'You read it. Ed does it.';
   if (heart) heart.hidden = !ready || firstVisit;
   play.setAttribute('aria-label', firstVisit ? 'Play Where’s Mommy?' : 'Play');
   if (firstVisit) {
@@ -146,12 +150,18 @@ function title(opening = false) {
     me.tap(play, () => familyStart(), { ready: nap(0) });
     return;
   }
+  if(firstTrail){
+    heart.hidden=true;
+    play.setAttribute('aria-label', 'Play Ed’s Trail');
+    me.tap(play,()=>{ firstTrail=false; openTrail(()=>title()); }, {ready:nap(0)});
+    return;
+  }
   if (heart && ready) me.tap(heart, () => familyStart(), { ready: nap(opening ? 0 : 300) });
   if (known) ed.face('joy'); else { ed.root.set({ o: 0 }); me.after(() => ed.reset()); const egg = stage.put(ART.egg, { x: 0, y: 14, s: 1.45 }, 'cast'); me.after(() => egg.el.remove()); (async () => { for (;;) { await me.wait(2200); for (const r of [7, -7, 5, -5, 0]) await egg.to({ r }, 90, ease.both, me.signal); } })(); }
   me.tap(play, () => { sound.unlock(); sound.fx('right'); if (known) wakeUp(); else hatch(); }, { ready: nap(opening ? 0 : 300) });
 }
 
-press($('#home'), () => { sound.fx('tap'); if (found(game.state).length) home(); else title(); });
+press($('#home'), () => { sound.fx('tap'); if(exitTrail())return; if (found(game.state).length) home(); else title(); });
 press($('#book'), () => { sound.fx('tap'); book(home); });
 press($('#again'), () => game.scene?.now?.again?.());
 let away = false; // another app is in front, or the phone is locked
@@ -163,7 +173,7 @@ addEventListener('contextmenu', (e) => { if (!e.target.closest?.('#about')) e.pr
 // ---------- opening: fetch what the first minute needs, with the play button filling up as it comes ----------
 async function start(kept) {
   stage.add(ed); const known = recall(kept), linked = link().catch(() => {}); window.claude?.hot?.snapshot?.(() => ({ state: game.state })); title(true);
-  const need = ['mo', 'abc', 'words', 'w-h', 'family', 'sounds', 'w-o', 'play'], all = need.length + 2; let have = 0; const got = () => { have += 1; $('#play').style.setProperty('--loaded', Math.round((have / all) * 100)); };
+  const need = ['mo', 'abc', 'words', 'w-h', 'family', 'sounds', 'w-o', 'play', 'trail'], all = need.length + 2; let have = 0; const got = () => { have += 1; $('#play').style.setProperty('--loaded', Math.round((have / all) * 100)); };
   await surely(sound.loadIndex); got(); const fonts = Promise.all([document.fonts.load('700 84px Andika', 'abc'), document.fonts.load('78px "Lilita One"', 'Ed')]).catch(() => {});
   await Promise.all([...need.map((n) => surely(() => sound.fetchBank(n)).then(got)), Promise.race([fonts, nap(4000)]).then(got), known ? null : Promise.race([linked, nap(3000)])]);
   sound.prepare('mo', 'abc', 'words', 'family'); ready = true; if (document.body.dataset.scene === 'start') title(true);
