@@ -12,7 +12,8 @@ A phone and tablet game for a child who knows some letters and is ready to read 
 - **Slide.** Mo's cart rolls under the word, and the word is heard as he slides: "beeed." While he keeps moving there is no gap between the sounds, because the gaps are what make reading hard. If he stops on a letter, he hears its sound once.
 - **Pick** the picture that goes with the word, and Ed acts it out. There are 76 words, and every one can be sounded out.
 - In between: **mole talk**, a listening game with nothing to read, **signs**, where a word is heard and then found in print, and **Ed's book**, 28 one-line stories made only of words the child has already read.
-- After about five minutes Ed is sleepy. The child reads "bed," and he goes to bed. That is the place to stop.
+- **Pop the balloons** to build a familiar word one sound at a time. **Feed Ed** the cookie printed with the word Mom says. Both activities also have buttons on the shelf. Those extra turns leave lesson progress alone.
+- Lessons vary the order of activities and usually last three or four word turns. Ed hops into bed at the end without repeating a word.
 
 The game starts with the letters a to h. When most of the words are going well, Mo digs up the next letter. A grown-up can switch letters on and off: press and hold **Grown-ups**, at the top of the first screen. The same page has tips, every letter sound to listen to, and Start over, which can be taken back.
 
@@ -36,6 +37,7 @@ Then open http://127.0.0.1:8765. To run the tests: `node --test`
 | `steps.js`, `rail.js`, `dig.js` | the steps of a sitting, Mo's cart, and digging for letters |
 | `family.js`, `hello.js` | the parents’ visit and replay controls |
 | `brain.js` | decides what comes next and how much help to give |
+| `play.js` | balloon and cookie games and optional shelf practice |
 | `words.js` | the words, and the pages of the book |
 | `lines.js` | what Mo says, and the child's name |
 | `acts.js`, `pages.js` | what Ed does for each word and each page |

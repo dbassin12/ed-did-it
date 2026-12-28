@@ -27,3 +27,30 @@ test('a slow word runs on from sound to sound, and nothing in it is repeated', (
 });
 test('every page of the book can be read out loud', () => { for (const p of PAGES) has(`p-${p.id}`); });
 test('every recording is in a file that is there', () => { for (const bank of new Set([...Object.values(cuts), ...Object.values(slow)].map(([b]) => b))) assert.ok(existsSync(new URL(`./voice/${bank}.mp3`, import.meta.url)), `${bank}.mp3 is missing`); });
+
+test('the digging cue stops after “says”, before the recorded F', () => {
+  const [file, start, length] = cuts['l-dig'];
+  // In this bank the word ends at 90.455, then an inhale and a stray /f/.
+  assert.equal(file, 'mo');
+  assert.ok(start + length >= 90.455 && start + length <= 90.49);
+  assert.ok(cuts['snd-b'][0] !== file && cuts['snd-f'][0] !== file);
+});
+test('the sound and word games have all their spoken cues', () => {
+  for (const id of ['pop','listen','letter','next','last','built','hungry','cookie','found','yum']) has('mom-' + id);
+});
+
+test('listening uses clean single sounds and keeps blended pieces inside the word', async () => {
+  const { listening } = await import('./sound.js');
+  assert.deepEqual(listening('bed', WORDS.bed.units, 2, slow.bed), ['snd-b', 'snd-e', 'snd-d']);
+  for (const [id, word] of Object.entries(WORDS)) if (word.talk) {
+    const recording = slow[id];
+    for (const level of [0, 1, 2]) {
+      const pieces = listening(id, word.units, level, recording);
+      assert.equal(pieces.length, level === 2 ? 3 : 2);
+      for (const x of pieces) {
+        if (typeof x === 'string') has(x);
+        else assert.ok(x.from >= 0 && x.to - x.from > .12 && x.to <= recording[2], id);
+      }
+    }
+  }
+});

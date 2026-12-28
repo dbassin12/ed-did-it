@@ -6,6 +6,7 @@ import { any, clear, ed, encore, enter, game, gate, nap, perform, save, speaker,
 import { SPAN } from './letters.js';
 import { Thing, ease, svg } from './move.js';
 import { picture } from './pictures.js';
+import { balloons, cookies } from './play.js';
 import { Rail } from './rail.js';
 import * as sound from './sound.js';
 import { TILE, print } from './stage.js';
@@ -35,6 +36,7 @@ async function yes(me, id, { wins, good }) {
 
 // ---------- reading a word: dig up the missing letter, slide the cart, then show what it means ----------
 export async function word(step) {
+  if (step.balloons) return balloons(step.id, how => remember(step, how));
   const me = enter('word'), { id, own } = step, w = `w-${id}`, many = found(game.state).length; clear(); ed.reset(); ed.lookAt(0, 4); sound.prepare(...sound.banksFor(w, id, `s-${id}`, 'snd-a'));
   const { tiles } = stage.hang(WORDS[id].units, step.dig); tiles.forEach((t, i) => { const { y } = t; t.set({ y: y - 70, o: 0 }); t.to({ y, o: 1 }, 260 + i * 80, ease.back); }); sound.fx('clunk'); await me.wait(350);
   if (step.letter) await dig(me, step);
@@ -50,8 +52,8 @@ export async function word(step) {
     const turn = me.turn(), slid = gate();
     rail.idle = () => slid.open();
     rail.free();
-    turn.say('what-3');
-    await Promise.race([me.wait(4200), slid]);
+    turn.say(any(['what-3', 'own2', 'what-1']));
+    await Promise.race([me.wait(2900), slid]);
     me.turn();
   }
   const what = own ? (many % 2 ? 'own' : 'own2') : any(WHAT);
@@ -78,9 +80,16 @@ export async function popUp(me, x, s = 1.15) {
 }
 export async function talk(step) {
   const me = enter('talk'), { id } = step; clear(); stage.word = null; ed.reset(); ed.lookAt(4, 2); ed.root.to({ x: -84 }, 420, ease.both, me.signal); sound.prepare(...sound.banksFor(`w-${id}`, id, `s-${id}`)); const { mo, down } = await popUp(me, 92);
-  const marks = sound.marksOf(id), vowel = WORDS[id].units.findIndex((u) => 'aeiouE'.includes(u[0])), cuts = step.level === 0 ? [marks.length - 1] : step.level === 1 ? [Math.max(1, vowel)] : marks.map((_, i) => i).slice(1), edges = [0, ...cuts.map((i) => marks[i]?.at ?? 0), sound.lengthOf(id)]; // "be… d", then "b… ed", then "b… e… d"
-  const tell = async (turn) => { for (let i = 0; i < edges.length - 1; i++) { mo.all.to({ y: -6 }, 120).then(() => mo.all.to({ y: 0 }, 160)); await turn.live(sound.piece(id, edges[i], edges[i + 1])); await turn.wait(step.level === 2 ? 330 : 520); } };
-  const ask = async (turn = me.turn(), lead = []) => { turn.again = () => ask(); if (lead.length) { await turn.say(...lead); await tell(turn); } await tell(turn); await turn.say('guess'); turn.remind(async (i) => { if (i) return turn.say('pic'); await tell(turn); return turn.say('guess'); }); };
+  const tell = async (turn) => {
+    const parts = sound.listening(id, WORDS[id].units, step.level);
+    for (const part of parts) {
+      mo.all.to({ y: -6 }, 120).then(() => mo.all.to({ y: 0 }, 160));
+      if (typeof part === 'string') await turn.say(part);
+      else await turn.live(sound.piece(id, part.from, part.to));
+      await turn.wait(step.level === 2 ? 330 : 520);
+    }
+  };
+  const ask = async (turn = me.turn(), lead = []) => { turn.again = () => ask(); if (lead.length) await turn.say(...lead); await tell(turn); await turn.say('guess'); turn.remind(async (i) => { if (i) return turn.say('pic'); await tell(turn); return turn.say('guess'); }); };
   // The family visit is a listening turn. Let him hear mmm...om before seeing pictures.
   if (step.visit) {
     const turn = me.turn();
@@ -94,7 +103,7 @@ export async function talk(step) {
   if (step.visit) {
     const turn = me.turn(); turn.again = () => ask();
     turn.remind(() => ask());
-  } else ask(me.turn(), game.state.talk < 3 ? ['talk-1'] : ['talk-2']);
+  } else ask(me.turn(), game.state.visits < 2 ? ['talk-1'] : ['talk-2']);
   await choice.right; if (!step.visit) remember(step, { wrong: choice.wrong }); mo.look('happy'); await yes(me, id, choice); down(); ed.root.to({ x: 0 }, 320, ease.both, me.signal); await me.wait(420); await perform(me, id); encore(me, id); await me.orange();
 }
 
@@ -102,6 +111,7 @@ export async function talk(step) {
 /** A word on a card, as big as it can be. */
 const card = (id) => { const wide = [...id].reduce((sum, c) => { const [a, b] = SPAN[c.toLowerCase()]; return sum + (b - a + 9) / 100; }, 0), size = Math.min(64, 108 / wide); return print(id, 0, size * 0.27, size); };
 export async function signs(step) {
+  if (step.cookies) return cookies(step, how => remember(step, how));
   const me = enter('signs'), { id } = step; clear(); stage.word = null; stage.moveIn(0); ed.reset(); ed.face('ask'); sound.prepare(...sound.banksFor(`w-${id}`, id, `s-${id}`));
   const ask = async (turn = me.turn()) => { turn.again = () => ask(); await turn.say('sign', `w-${id}`); turn.remind(() => turn.say('sign', `w-${id}`)); };
   const choice = pick(me, step.options, card, id, { ready: nap(1300), oops: async (turn, other, n) => { await turn.say('signsays', `w-${other}`); await turn.wait(200); if (n > 1 || step.options.length < 3) choice.show(turn); ask(turn); } }); ask();

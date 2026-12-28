@@ -86,3 +86,13 @@ body[data-scene=family]:has(#go:not([hidden])) #again { visibility: visible; }
   body[data-scene=start] #title, body[data-scene=start][data-family="visit"] #title { top: calc(var(--u) * 34); }
 }
 body:is([data-scene=family], [data-scene=wake]) #world > .top { pointer-events: none; }
+
+/* Short, optional word games on either side of Ed. */
+body:not([data-scene=home]) #games { display: none; }
+#games { position:absolute; left:50%; top: 27%; width:calc(370 * var(--u)); transform:translate(-50%,-50%); pointer-events:none; }
+#games button { width:calc(90 * var(--u)); height:calc(90 * var(--u)); border:calc(4 * var(--u)) solid var(--ink); background:#fff9e4; border-radius:50%; padding:calc(6 * var(--u)); pointer-events:auto; box-shadow:0 calc(5 * var(--u)) 0 var(--ink); }
+#games .down { transform:translateY(4px); box-shadow:none; }
+#snacks { float:right; }
+body:is([data-scene=balloons],[data-scene=cookies]) #world > .top { pointer-events:none; }
+.tile.needed rect { fill:#694323; stroke:#ffda57; stroke-width:5; stroke-dasharray:none; }
+:is(.balloon,.cookie):is(:focus-visible,.down) .rim { stroke:#fff; stroke-width:7; }

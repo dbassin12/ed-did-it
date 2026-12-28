@@ -1,3 +1,4 @@
+import { soundOf } from './words.js';
 // All the sound. The recordings are a few MP3s, cut up by voice/index.json. `cuts` are ordinary clips. `slow` are words in slow motion ("bbbeeed") with
 // marks where every sound starts and ends, so it can follow a finger along the letters. The effects are made here from tones and noise.
 
@@ -7,7 +8,7 @@ const decoded = new Map();  // unpacked (big), the least recently used first
 const KEEP = 6;
 
 // no-cache: always ask whether a file is still the newest. Old recordings with a new index would say the wrong things.
-export async function loadIndex() { const r = await fetch('voice/index.json?v=family1', { cache: 'no-cache' }); if (!r.ok) throw new Error(`voice index: ${r.status}`); ({ cuts, slow } = await r.json()); }
+export async function loadIndex() { const r = await fetch('voice/index.json?v=play2', { cache: 'no-cache' }); if (!r.ok) throw new Error(`voice index: ${r.status}`); ({ cuts, slow } = await r.json()); }
 /** The names of all the voice files. */
 export const banks = () => [...new Set([...Object.values(cuts), ...Object.values(slow)].map(([name]) => name))];
 /** Downloads one voice file, so its lines can play without a wait later. */
@@ -118,6 +119,18 @@ export function blip(id, vol = 1) {
   bank(c[0]).then((buffer) => { if (off) return; const n = ctx.createBufferSource(); n.buffer = buffer; n.connect(g); n.start(ctx.currentTime, c[1] + buffer.late, c[2]); }, () => {});
   return () => { off = true; g.gain.setTargetAtTime(0, ctx.currentTime, 0.015); };
 }
+// Isolate stops with their own recordings. A slice of the blend can be
+// nearly silent (65 ms for b) or carry a second b into the following vowel.
+// These split points are inside the sustained vowel in the 23 listening words.
+export function listening(word, units, level, recording = slow[word]) {
+  const clips = units.map(u => 'snd-' + soundOf(u));
+  if (level === 2 || !recording || units.length !== 3) return clips;
+  const [, , length, marks] = recording;
+  const vowel = marks[1].at, span = marks[2].at - vowel;
+  if (level === 1) return [clips[0], { from: vowel + .37 * span, to: length }];
+  return [{ from: word === 'box' ? .25 : 0, to: vowel + .82 * span }, clips[2]];
+}
+
 /** Mo Talk: a word in pieces. Returns them as something `say` can't do: [from, to] inside the slow recording, faded at both ends. */
 export async function piece(word, from, to, vol = 1) {
   const [name, base] = slow[word], buffer = await bank(name).catch(() => null); if (!ctx || !buffer) return;

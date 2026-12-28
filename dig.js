@@ -29,7 +29,7 @@ export const unshow = (t) => t.el.classList.remove('show');
 export async function dig(me, step) {
   const { letter } = step, spot = stage.word.tiles[step.dig]; let from;
   if (step.trace) { await me.say('new'); await trace(me, letter); remember({ kind: 'trace', id: letter }); from = { x: 0, y: 40 }; } else from = await stones(me, step);
-  const fly = stage.put(stage.face(spot.unit, spot.w), { ...from, s: 0.8 }, 'top'); sound.fx('whoosh');
+  const fly = stage.put(stage.face(spot.unit, spot.w), { ...from, s: 0.8 }, 'top'); sound.fx('hop');
   await Promise.all([fly.to({ x: spot.x0, s: 1 }, 420, ease.both, me.signal), fly.to({ y: TILE.y }, 420, ease.back, me.signal)]); fly.el.remove();
   stage.fill(step.dig).set({ s: 1.16 }).to({ s: 1 }, 240, ease.back); sound.fx('clunk'); stage.burst(spot.x0, TILE.y + 40, DIRT, { n: 6, speed: 120, up: 90 }); stage.clear('deep'); await me.wait(260);
 }
@@ -39,7 +39,7 @@ async function stones(me, step) {
   const rocks = step.stones.map((l, i) => { const t = stage.put(stone(l, i), { x: (i - (n - 1) / 2) * gap, y: STONES, s: 0 }, 'deep'); t.l = l; t.el.classList.add('stone', 'tapme'); t.to({ s: size }, 320 + i * 70, ease.back); return t; });
   const good = rocks.find((t) => t.l === letter); sound.fx('dirt');
   const ask = async (turn = me.turn()) => {
-    const say = () => turn.say(asked++ % 2 ? 'which' : 'dig', `snd-${letter}`, 0.3, `snd-${letter}`); turn.again = () => ask(); if (wrong.length > 1) turn.point(good.x, good.y);
+    const say = () => turn.say(asked++ % 2 ? 'which' : 'dig', 0.21, `snd-${letter}`, ...(known < 2 ? [0.3, `snd-${letter}`] : [])); turn.again = () => ask(); if (wrong.length > 1) turn.point(good.x, good.y);
     await say(); turn.remind((i) => { if (i || wrong.length) turn.point(good.x, good.y); return say(); });
   }; ask();
   for (const t of rocks) me.tap(t, async () => {
@@ -48,8 +48,8 @@ async function stones(me, step) {
     await turn.say('says', `snd-${t.l}`); await turn.wait(250); ask(turn);
   }, { label: t.l, ready: nap(650) });
   await found; remember({ kind: 'dig', id: letter }, { wrong }); unshow(good);
-  sound.fx('crack'); sound.fx('dirt', 0.06); stage.burst(good.x, good.y, DIRT, { n: 16, speed: 240, up: 200 }); for (const t of rocks) if (t !== good) t.to({ y: STONES + 130 }, 380, ease.in);
-  good.el.innerHTML = grown(letter, 0.92); good.set({ s: 0.7 }); good.to({ s: 1.12 }, 260, ease.back); await (known < 3 ? me.say(`snd-${letter}`, 0.08, `like-${letter}`) : me.say(`a-${letter}`, 0.05, `snd-${letter}`));
+  sound.hush(); sound.fx('tap'); stage.burst(good.x, good.y, DIRT, { n: 16, speed: 240, up: 200 }); for (const t of rocks) if (t !== good) t.to({ y: STONES + 130 }, 380, ease.in);
+  good.el.innerHTML = grown(letter, 0.92); good.set({ s: 0.7 }); good.to({ s: 1.12 }, 260, ease.back); await me.wait(230); await (known < 3 ? me.say(`snd-${letter}`, 0.08, `like-${letter}`) : me.say(`a-${letter}`, 0.05, `snd-${letter}`));
   good.el.remove(); return { x: good.x, y: good.y };
 }
 

@@ -8,7 +8,7 @@ import { DIRT, STAR } from './dig.js';
 import { INK } from './ed.js';
 import { $, clear, ed, enter, game, gate, keepOld, link, named, nap, perform, press, recall, save, stage, surely } from './game.js';
 import { ease, tween } from './move.js';
-import { Rail } from './rail.js';
+import { practice } from './play.js';
 import * as sound from './sound.js';
 import { print } from './stage.js';
 import { HOLE, book, letter, page, popUp, signs, talk, word } from './steps.js';
@@ -67,12 +67,14 @@ async function wakeUp() {
   me.turn(); quiet(); sound.hush(); ed.face('yawn'); sound.fx('up'); await ed.all.to({ sy: 1.08 }, 260, ease.out, me.signal); await ed.all.to({ sy: 1 }, 200, ease.both, me.signal); up(); ed.face('wow'); sound.fx('morning'); await me.say('ed-hi'); ed.face('joy'); await me.say(named('back')); game.day = morning(); home();
 }
 async function night() {
-  const me = enter('night'), n = game.day.words.length; clear(); ed.reset(); ed.face('yawn'); stage.evening(1, 2400, me.signal); nightSky(); sound.fx('night'); sound.prepare(...sound.banksFor('bed', 'w-bed'));
-  stage.hang(WORDS.bed.units); const rail = new Rail(me, 'bed'), bed = stage.put(ART.bed, { ...BED, o: 0 }, 'far'), across = gate(); bed.to({ o: 1 }, 900); ed.root.to({ x: 118 }, 700, ease.both, me.signal); ed.all.to({ sy: 1.05 }, 500).then(() => ed.all.to({ sy: 1 }, 400)); await rail.ready;
-  const ask = async (turn = me.turn(), key = 'yawn') => { turn.again = () => ask(); await turn.say(key); turn.remind(() => { rail.hint(turn); return turn.say('slide'); }); }; rail.idle = (done) => { if (done) across.open(); else ask(me.turn(), 'keep'); }; ask(); rail.free(); await across;
-  me.turn(); rail.stop(); await me.say(0.1, 'w-bed'); stage.join(me.signal); stage.cart.to({ x: stage.right + 80 }, 700, ease.in, me.signal); sound.fx('hop'); const from = ed.root.x; ed.root.set({ sx: -1 }); await tween(520, (p) => ed.root.set({ x: from + (-14 - from) * p, y: -30 * p - 440 * p * (1 - p) }), ease.line, me.signal);
+  const me = enter('night'), n = game.day.words.length; clear(); ed.reset(); ed.face('yawn'); stage.evening(1, 1800, me.signal); nightSky(); sound.fx('night');
+  // Bedtime is a short ending, even if the very last word was already “bed”.
+  stage.word = null;
+  const bed = stage.put(ART.bed, { ...BED, o: 0 }, 'far');
+  bed.to({ o: 1 }, 850); await ed.root.to({ x: 118 }, 850, ease.both, me.signal);
+  sound.fx('hop'); const from = ed.root.x; ed.root.set({ sx: -1 }); await tween(520, (p) => ed.root.set({ x: from + (-14 - from) * p, y: -30 * p - 440 * p * (1 - p) }), ease.line, me.signal);
   const up = tuckIn(bed); me.after(up); sound.fx('land'); const { day } = game; game.state = record(game.state, { kind: 'night', id: 'night', time: Date.now() }); game.day = null; save(); await me.wait(500); await me.say('night'); const quiet = snore(me); await me.wait(900);
-  if (n > 1 && n < 13) await me.say('today', `n-${n}`, 0.05, 'words'); if (day.paged) await me.say('grown'); await me.say(named('bye')); await me.wait(1500);
+  if (n > 1 && n < 13) await me.say('today', `n-${n}`, 0.05, 'words'); if (day.paged && day.words.length > 3) await me.say('grown'); await me.say(named('bye')); await me.wait(1500);
   me.again = () => me.say('more'); me.tap(ed, () => sound.fx('snore'), { label: 'Ed is asleep' }); await me.orange({ small: true, quiet: true }); quiet(); up(); await stage.evening(0, 900, me.signal); game.day = morning(); sitting();
 }
 
@@ -85,6 +87,7 @@ function home() {
     heart.hidden = false;
     me.tap(heart, () => familyStart(home));
   }
+  practice(me, home);
   $('#book').classList.toggle('none', !Object.keys(game.state.read).length); me.refit = home;
   const cols = Math.max(2, Math.min(7, Math.floor((stage.W - 16) / 126))), size = cols * 2, last = Math.max(0, Math.ceil(words.length / size) - 1), at = Math.min(shelf, last), l = $('#left'), r = $('#right');
   l.hidden = r.hidden = last === 0; l.disabled = at === 0; r.disabled = at === last; const turn = (d) => { sound.fx('whoosh'); shelf = at + d; home(); }; me.tap(l, () => turn(-1)); me.tap(r, () => turn(1));
@@ -129,7 +132,7 @@ function familyStart(back = title) {
   visit(back);
 }
 function title(opening = false) {
-  const me = enter('start'), known = Boolean(game.state.got.Ed), play = $('#play'); settle(); stage.moveIn(-152); play.disabled = !ready; play.classList.toggle('ready', ready);
+  const me = enter('start'), known = found(game.state).length > 0, play = $('#play'); settle(); stage.moveIn(-152); play.disabled = !ready; play.classList.toggle('ready', ready);
   $('#title p').textContent = firstVisit ? 'Where’s Mommy?' : 'You read it. Ed does it.';
   if (heart) heart.hidden = !ready || firstVisit;
   play.setAttribute('aria-label', firstVisit ? 'Play Where’s Mommy?' : 'Play');
@@ -148,7 +151,7 @@ function title(opening = false) {
   me.tap(play, () => { sound.unlock(); sound.fx('right'); if (known) wakeUp(); else hatch(); }, { ready: nap(opening ? 0 : 300) });
 }
 
-press($('#home'), () => { sound.fx('tap'); if (game.state.got.Ed) home(); else title(); });
+press($('#home'), () => { sound.fx('tap'); if (found(game.state).length) home(); else title(); });
 press($('#book'), () => { sound.fx('tap'); book(home); });
 press($('#again'), () => game.scene?.now?.again?.());
 let away = false; // another app is in front, or the phone is locked
@@ -160,7 +163,7 @@ addEventListener('contextmenu', (e) => { if (!e.target.closest?.('#about')) e.pr
 // ---------- opening: fetch what the first minute needs, with the play button filling up as it comes ----------
 async function start(kept) {
   stage.add(ed); const known = recall(kept), linked = link().catch(() => {}); window.claude?.hot?.snapshot?.(() => ({ state: game.state })); title(true);
-  const need = ['mo', 'abc', 'words', 'w-h', 'family', 'sounds', 'w-o'], all = need.length + 2; let have = 0; const got = () => { have += 1; $('#play').style.setProperty('--loaded', Math.round((have / all) * 100)); };
+  const need = ['mo', 'abc', 'words', 'w-h', 'family', 'sounds', 'w-o', 'play'], all = need.length + 2; let have = 0; const got = () => { have += 1; $('#play').style.setProperty('--loaded', Math.round((have / all) * 100)); };
   await surely(sound.loadIndex); got(); const fonts = Promise.all([document.fonts.load('700 84px Andika', 'abc'), document.fonts.load('78px "Lilita One"', 'Ed')]).catch(() => {});
   await Promise.all([...need.map((n) => surely(() => sound.fetchBank(n)).then(got)), Promise.race([fonts, nap(4000)]).then(got), known ? null : Promise.race([linked, nap(3000)])]);
   sound.prepare('mo', 'abc', 'words', 'family'); ready = true; if (document.body.dataset.scene === 'start') title(true);
