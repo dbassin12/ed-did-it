@@ -110,7 +110,7 @@ export async function balloons(id, finish) {
     t.el.classList.add('empty');
     t.el.innerHTML = `<rect x="${-t.w/2}" y="-49" width="${t.w}" height="99" rx="17" fill="#39202C" stroke="#CD936A" stroke-width="3" stroke-dasharray="8 8"/>`;
   });
-  let missed = false;
+  let missed = null;
   for (const [i, unit] of units.entries()) {
     const letter = soundOf(unit), key = 'snd-' + letter, tile = tiles[i];
     tile.el.classList.add('needed');
@@ -134,7 +134,7 @@ export async function balloons(id, finish) {
       : last ? ['mom-last'] : i === 1 ? ['mom-next'] : [];
     introducedBalloons = true;
     const errors = await choose(me,balls,good,[...intro,.14,key],['mom-listen',.14,key]);
-    missed ||= !!errors.length;
+    if (errors.length) missed = letter;
     stop(); sound.fx('pop'); ed.face('wow');
     stage.burst(good.x,good.y,bits,{ n:12,speed:190,up:120,life:580 });
     good.el.remove();
@@ -146,7 +146,8 @@ export async function balloons(id, finish) {
   }
   // Even a perfect build is prompted. A missed sound doesn't erase an
   // independent reading score or mark a different word as a wrong answer.
-  finish?.({ helped: true, missedSound: missed });
+  if (finish && missed) game.day.retry = missed;
+  finish?.({ helped: true, missedSound: !!missed });
   await stage.join(me.signal);
   bounce(me); stage.burst(0,-120,bits,{ n:22,up:380 });
   await me.say('mom-built',.14,'w-'+id);

@@ -15,7 +15,8 @@ A phone and tablet game for a child who knows some letters and is ready to read 
 - **Pick** the picture that goes with the word, and Ed acts it out. There are 76 words, and every one can be sounded out.
 - In between: **mole talk**, a listening game with nothing to read, **signs**, where a word is heard and then found in print, and **Ed's book**, 28 one-line stories made only of words the child has already read.
 - **Pop the balloons** to build a familiar word one sound at a time. **Feed Ed** the cookie printed with the word Mom says. Both activities also have buttons on the shelf. Those extra turns leave lesson progress alone.
-- Lessons vary the order of activities and usually last three or four word turns. Ed hops into bed at the end without repeating a word.
+- **Regular lessons** weave short versions of the six adventures between readings. Sometimes Ed offers two picture choices. The parents wave and say hello when tapped. New words keep the full blending lesson. A tricky sound can come back in a different game. Ed usually goes to bed after three word turns and can finish sooner after a difficult stretch.
+- Only free play on the map awards map stars. Guided builds in a lesson can help a word advance to independent practice. They cannot award a reading star.
 
 The game starts with the letters a to h. When most of the words are going well, Mo digs up the next letter. A grown-up can switch letters on and off: press and hold **Grown-ups**, at the top of the first screen. The same page has tips, every letter sound to listen to, and Start over, which can be taken back.
 
@@ -36,6 +37,7 @@ Then open http://127.0.0.1:8765. To run the tests: `node --test`
 | File | What it does |
 | --- | --- |
 | `app.js` | the title, the egg, home, good night and the page for grown-ups |
+| `regular.js` | choose short adventures for lessons and return results to the reading planner |
 | `steps.js`, `rail.js`, `dig.js` | the steps of a sitting, Mo's cart, and digging for letters |
 | `family.js`, `hello.js` | the parents’ visit and replay controls |
 | `brain.js` | decides what comes next and how much help to give |

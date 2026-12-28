@@ -47,7 +47,8 @@ async function stones(me, step) {
     hold = performance.now() + 700; if (!wrong.includes(t.l)) wrong.push(t.l); sound.fx('wrong'); shake(t, me.signal); t.to({ o: 0.55 }, 200); if (wrong.length > 1) show(good, me.signal);
     await turn.say('says', `snd-${t.l}`); await turn.wait(250); ask(turn);
   }, { label: t.l, ready: nap(650) });
-  await found; remember({ kind: 'dig', id: letter }, { wrong }); unshow(good);
+  await found; if (wrong.length) game.day.retry = letter;
+  remember({ kind: 'dig', id: letter }, { wrong }); unshow(good);
   sound.hush(); sound.fx('tap'); stage.burst(good.x, good.y, DIRT, { n: 16, speed: 240, up: 200 }); for (const t of rocks) if (t !== good) t.to({ y: STONES + 130 }, 380, ease.in);
   good.el.innerHTML = grown(letter, 0.92); good.set({ s: 0.7 }); good.to({ s: 1.12 }, 260, ease.back); await me.wait(230); await (known < 3 ? me.say(`snd-${letter}`, 0.08, `like-${letter}`) : me.say(`a-${letter}`, 0.05, `snd-${letter}`));
   good.el.remove(); return { x: good.x, y: good.y };

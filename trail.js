@@ -1,6 +1,6 @@
-// Six optional adventures with Mo, each self-contained. Nothing here calls
-// save(), or changes the main lesson, stars, letter settings or reading history.
-import { $, clear, enter, game, gate, nap, stage, press as pressCard } from './game.js';
+// Six adventures, either on the free-play map or as short rounds in a sitting.
+// Only the map writes map stars. Lessons report their result to the caller.
+import { $, clear, enter, game, gate, nap, speaker, stage, press as pressCard } from './game.js';
 import { DAD, MOM, TIE } from './acts.js';
 import { Dino, INK } from './ed.js';
 import { STAR, shake } from './dig.js';
@@ -12,7 +12,7 @@ import { picture } from './pictures.js';
 import { glow } from './glow.js';
 import { scenery } from './scenery.js';
 import { names, score, finish, plan, mix, partner } from './trail-words.js';
-import { apple, at, card, disk, engine, envelope, house, label, mapGround, mapIcon, pad, pearl, shell, stopIcon, stops, wagon } from './trail-art.js';
+import { apple, at, card, disk, engine, envelope, house, icons, label, mapGround, mapIcon, pad, pearl, shell, stopIcon, stops, wagon } from './trail-art.js';
 
 const colors = ['#FC625B','#4AC8F1','#FFC533','#8B66D6'];
 const confetti = colors.map(fill=>`<rect width="8" height="13" rx="3" fill="${fill}"/>`);
@@ -45,6 +45,7 @@ function screen(name, background) {
     root.el.remove();
     delete document.body.dataset.answer;
     delete document.body.dataset.stage;
+    delete document.body.dataset.lesson;
   });
   return {me,put,friend,point,burst};
 }
@@ -69,6 +70,7 @@ export function openTrail(back) {
   map(true);
 }
 export function exitTrail() {
+  if (document.body.hasAttribute('data-lesson')) return false;
   if (document.body.dataset.scene === 'journey') { map(); return true; }
   if (document.body.dataset.scene === 'trail') { leave(); return true; }
   return false;
@@ -95,12 +97,78 @@ function map(greet=false) {
   ask(greet);
 }
 
-async function visit(n) {
+// A choice is a single turn. It has no map stars or numerical order.
+async function pickTrip(choices) {
+  const {me,put,friend,point} = screen('fork',scenery(5));
+  const chosen = gate();
+  const family = game.state.visits%6===1;
+  const ed = friend('Ed',0,337,family ? .67 : 1.02);
+  ed.face('joy');
+  put(card(0,0,235,63)+label('You pick!',0,13,40),{y:106});
+  const colors = ['#68DEEC','#FFE393','#99DAFC','#294282','#FFDC89','#9AE3BC'];
+  for (const [i,trip] of choices.entries()) {
+    const n = trip.stage, x = i ? 96 : -96;
+    const button = put(disk(82,'#FFFAE7')+disk(72,colors[n-1])+at(0,0,1.27,icons[n-1])
+      +card(0,80,172,46)+label(names[n-1],0,87,21),{x,y:471,s:stage.still?1:.65});
+    button.el.classList.add('stop','tapme');
+    button.el.dataset.stage = n;
+    if (!stage.still) button.to({s:1},300+100*i,ease.back,me.signal);
+    me.tap(button,()=>{ sound.fx('tap'); chosen.open(trip); },{label:names[n-1]});
+  }
+  const invite = async () => {
+    speaker(null);
+    const t = me.turn();
+    t.again = invite;
+    await t.say('trail-map');
+    t.remind(async i => {
+      await point(t,i%2?96:-96,471);
+      await point(t,i%2?-96:96,471);
+      await t.say('trail-map-again');
+    },5);
+  };
+  // Sometimes the whole family comes along. The greetings are optional.
+  if (family) {
+    for (const [id,side] of [['mom',-1],['dad',1]]) {
+      const guest=friend(id,side*124,320,.83,-side);
+      guest.face('happy');
+      const wave=async()=>{
+        if(stage.still)return;
+        for(const r of [-116,-82,-133,-22]) await guest.armf.to({r},185,ease.both,me.signal);
+      };
+      wave();
+      me.tap(guest,async()=>{
+        const t=me.turn();
+        t.again=invite;
+        wave();
+        ed.root.set({sx:side});
+        speaker({mouth:lip=>{
+          const face=lip==='shut'?'happy':'talk';
+          if(guest.now!==face)guest.face(face);
+        }});
+        await t.say(id+'-hi');
+        speaker(null);
+        t.remind(invite,4);
+      },{label:id==='mom'?'Hear Mommy':'Hear Daddy'});
+    }
+  }
+  invite();
+  return me.live(chosen);
+}
+
+export async function outing(choices, onFinish) {
+  const trip = choices.length===1 ? choices[0] : await pickTrip(choices);
+  await visit(trip.stage,trip.lesson,result=>onFinish(trip,result));
+}
+
+async function visit(n,lesson=plan(game.state,n),onFinish=null) {
   const ctx = screen('journey',scenery(n));
   const {me,put,burst} = ctx;
   document.body.dataset.stage=n;
   const begun=game.state.begun;
-  const lesson=plan(game.state,n);
+  if (onFinish) {
+    document.body.dataset.lesson='true';
+    ctx.result={wrong:[],missed:null,helped:false};
+  }
   put(card(0,0,211,47)+label(names[n-1],0,9,26),{y:87});
   sound.prepare('abc','sounds','mo','words','trail');
   const games=[pond, beach, train, async c=>glow({...c,letter:lesson}), mail, picnic];
@@ -109,6 +177,14 @@ async function visit(n) {
   if(!lesson || !lesson.length) await glow({...ctx,letter:game.state.abc.on[0]});
   else await games[n-1](ctx,lesson);
   if(me.gone)return;
+  if (onFinish) {
+    onFinish(ctx.result);
+    burst(0,326,confetti,14);
+    sound.fx('right');
+    if(!me.again) me.again=replay(me,['good-2']);
+    await me.orange();
+    return;
+  }
   const already=score(begun).done.includes(n);
   const result=finish(begun,n);
   const badge=put(STAR,{x:117,y:90,s:.1});
@@ -137,7 +213,10 @@ async function ask(ctx,options,id,say,correct) {
     turn.again=()=>cue();
     await say(turn,first);
     turn.remind(async i=>{
-      if(mistakes || i>0)point(turn,good.x,good.y);
+      if(mistakes || i>0) {
+        if(ctx.result)ctx.result.helped=true;
+        point(turn,good.x,good.y);
+      }
       await say(turn,false);
     },5);
   };
@@ -149,6 +228,10 @@ async function ask(ctx,options,id,say,correct) {
       const turn=me.turn(); sound.hush();
       if(item===good){closed=true; gateDone.open();return;}
       hold=true; mistakes++;
+      if(ctx.result) {
+        if(!ctx.result.wrong.includes(item.key))ctx.result.wrong.push(item.key);
+        if(correct===soundMistake)ctx.result.missed=soundOf(id);
+      }
       shake(item,me.signal);
       await turn.wait(340); hold=false;
       await correct(turn,item.key);
@@ -217,10 +300,13 @@ async function beach(ctx,pairs) {
     const row=mix([id,other]).map((w,k)=>choice(ctx,w,at(0,-14,1.15,shell)+card(0,-13,113,106,'#FFFCE6',47)+at(0,-14,.79,picture(w)),k?96:-96,451));
     const clue=async(turn,first)=>{
       const welcome = !i && first ? intro(2,'trail-beach') : [];
-      const [head,tail]=sound.listening(id,WORDS[id].units,1);
-      await turn.say(...welcome,head);
-      await turn.wait(300);
-      await turn.live(sound.piece(id,tail.from,tail.to));
+      if(welcome.length)await turn.say(...welcome);
+      const parts=sound.listening(id,WORDS[id].units,pairs[i].level ?? 1);
+      for (const [j,part] of parts.entries()) {
+        if (j) await turn.wait(330);
+        if (typeof part==='string') await turn.say(part);
+        else await turn.live(sound.piece(id,part.from,part.to));
+      }
       await turn.wait(240);await turn.say('guess');
     };
     const good=await ask(ctx,row,id,clue,mistake);
@@ -289,7 +375,7 @@ async function mail(ctx,pairs) {
     const note=put(at(0,0,1.26,envelope)+card(0,0,156,72,'#FFFDEF',10)+print(id,0,font*.28,font),{x:18,y:222});
     let busy=false;
     const row=mix([id,other]).map((w,k)=>choice(ctx,w,house(k?'#FE865C':'#52A5EB',w),k?94:-94,447));
-    me.tap(note,()=>{ if(!busy)me.say('w-'+id); },{label:'Hear '+id});
+    me.tap(note,()=>{ if(!busy){ if(ctx.result)ctx.result.helped=true; me.say('w-'+id); } },{label:'Hear '+id});
     note.el.classList.add('tapme');
     const good=await ask(ctx,row,id,async(turn,first)=>{
       if(i) return turn.say('what-2');

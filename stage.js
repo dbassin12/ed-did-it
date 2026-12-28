@@ -108,7 +108,8 @@ export class Stage {
 
   // ---------- the pointing hand ----------
   hand(x, y) {
-    if (!this.finger) { this.finger = this.put(`<path d="M0 0 C-7 0 -9 7 -7 12 L2 38 L-7 33 C-14 30 -20 37 -14 43 L6 64 C12 71 26 73 36 67 C46 61 48 50 44 38 L39 26 C37 20 30 20 29 26 C28 19 20 18 19 25 C18 19 11 19 11 25 L5 5 C4 2 2 0 0 0Z" fill="#fff" ${L(3.6)}/>`, { x, y, o: 0 }, 'top'); } else this.layer.top.append(this.finger.el);
+    // The pointer can overlap another word even after it fades out.
+    if (!this.finger) { this.finger = this.put(`<path pointer-events="none" d="M0 0 C-7 0 -9 7 -7 12 L2 38 L-7 33 C-14 30 -20 37 -14 43 L6 64 C12 71 26 73 36 67 C46 61 48 50 44 38 L39 26 C37 20 30 20 29 26 C28 19 20 18 19 25 C18 19 11 19 11 25 L5 5 C4 2 2 0 0 0Z" fill="#fff" ${L(3.6)}/>`, { x, y, o: 0 }, 'top'); } else this.layer.top.append(this.finger.el);
     this.finger.set({ x, y, s: 1.1 }); return this.finger;
   }
   noHand() { if (this.finger) { this.finger.moves.clear(); this.finger.set({ o: 0 }); } }

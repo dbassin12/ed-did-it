@@ -100,7 +100,7 @@ body:is([data-scene=balloons],[data-scene=cookies]) #world > .top { pointer-even
 /* Ed's Trail */
 body:not([data-scene=start],[data-scene=home]) #trail {display:none}
 #trail {background:#fff8d9;padding:8px}
-body:is([data-scene=journey],[data-scene=trail]) #world > .top {pointer-events:none}
+body:is([data-scene=journey],[data-scene=trail],[data-scene=fork]) #world > .top {pointer-events:none}
 .stop.down, .trail-choice.down {filter:brightness(1.12)}
 .stop:focus-visible circle, .trail-choice:focus-visible rect {stroke:#f46600;stroke-width:6}
 .trail-choice.reading rect:first-child {fill:#ffdf62;stroke:#b34910;stroke-width:5}

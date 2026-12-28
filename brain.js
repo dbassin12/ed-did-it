@@ -6,7 +6,7 @@ export const FIRST = [...'abcdefgh']; // the letters a new game starts with; a g
 export const OWN = 2;   // from here on he reads the word by himself, and the cart is only there if he wants help
 export const STAR = 4;  // read by himself, first try, about twice
 const TOP = 5, SURE = 3; // SURE: a letter found this often in a row or so
-const SITTING = 4;      // word turns, with a shorter finish after a tough stretch
+const SITTING = 3;      // word turns, with a shorter finish after a tough stretch
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
 // Letters that look or sound alike. They only share a screen once the one being asked for is getting solid. C and K never do: they make the same sound.
@@ -108,7 +108,7 @@ export function wordStep(s, id, day = morning(), { rng = Math.random } = {}) {
 }
 
 function pickWord(s, day) {
-  const unused = w => w !== day.sign && w !== day.listened;
+  const unused = w => w !== day.preview && w !== day.sign && w !== day.listened;
   const reviews = found(s).filter(w => readable(s, w) && !day.words.includes(w));
   const other = reviews.filter(unused), available = waiting(s);
   const have = other.length || available.length ? other : reviews;
@@ -128,10 +128,12 @@ function pickWord(s, day) {
 export function next(s, day, { rng = Math.random } = {}) {
   if (!s.got.Ed && readable(s, 'Ed')) return wordStep(s, 'Ed', day, { rng });
   const first = s.visits === 0, n = day.words.length, route = s.visits % 3;
-  const long = first || shaky(s) ? 3 : SITTING;
+  const long = !first && shaky(s) ? 2 : SITTING;
+  // Leave a game between every two readings. Alternate which skill comes first.
+  const listenAt = s.visits % 2 ? 1 : 2, signAt = 3 - listenAt;
   if (!first && n === 0 && !day.lettered) { const letter = ripe(s); if (letter) return { kind: 'letter', id: letter }; }
-  if (!first && !day.talked && n === [0, 1, 2][route]) return talkStep(s, { rng, skip: day });
-  if (!first && !day.signed && n === [2, 3, 0][route]) {
+  if (!first && !day.talked && n === listenAt && n < long) return talkStep(s, { rng, skip: day });
+  if (!first && !day.signed && n === signAt && n < long) {
     const step = signStep(s, day, { rng });
     if (step && route !== 0) {
       // Both cookies have familiar words. Pick a distractor at the right
@@ -165,7 +167,7 @@ export function canBuild(s, id) {
 /** Mole Talk: Mo says a word in slow motion. First "be… d", which is the easiest to hear, then "b… ed", then every sound by itself. */
 export function talkStep(s, { rng = Math.random, skip = morning() } = {}) {
   // Rotate disjoint sets without adding history to the phone save.
-  const pool = ORDER.filter(w => WORDS[w].talk).filter((w, i) => i % 3 === s.visits % 3 && !skip.words.includes(w) && w !== skip.sign);
+  const pool = ORDER.filter(w => WORDS[w].talk).filter((w, i) => i % 3 === s.visits % 3 && !skip.words.includes(w) && w !== skip.sign && w !== skip.preview);
   const id = shuffle(pool, rng)[0], level = s.talk < 5 ? 0 : s.talk < 12 ? 1 : 2;
   const others = shuffle(ORDER.filter((w) => WORDS[w].talk && w !== id && !clash(w, id) && (s.talk < 3 ? kin(w, id) === 0 : true)), rng), out = [];
   for (const w of others) if (out.length < (s.talk < 3 ? 1 : 2) && out.every((o) => !clash(o, w))) out.push(w);
@@ -173,7 +175,7 @@ export function talkStep(s, { rng = Math.random, skip = morning() } = {}) {
 }
 /** Signs: he hears a word and finds it in print. */
 function signStep(s, day, { rng }) {
-  const pool = found(s).filter((w) => readable(s, w) && !day.words.includes(w) && w !== day.listened).sort((a, b) => s.got[a].s - s.got[b].s || s.got[a].at - s.got[b].at), id = pool[0]; if (!id) return null;
+  const pool = found(s).filter((w) => readable(s, w) && !day.words.includes(w) && w !== day.listened && w !== day.preview).sort((a, b) => s.got[a].s - s.got[b].s || s.got[a].at - s.got[b].at), id = pool[0]; if (!id) return null;
   const level = s.got[id].s, options = choices(s, id, level > 1 ? 3 : 2, { tricky: level > 0, print: true, rng }).filter(w => readable(s, w)); return options.length > 1 ? { kind: 'signs', id, options } : null;
 }
 
@@ -202,6 +204,7 @@ export function after(day, { kind, id, balloons }, isNew) {
   if (kind === 'word') { d.words.push(id); if (isNew) d.fresh += 1; }
   d.justPopped = Boolean(balloons);
   if (balloons) d.popped += 1;
+  if (kind === 'signs' || kind === 'talk') d.pauseAt = d.words.length;
   if (kind === 'talk') { d.talked = true; d.listened = id; }
   if (kind === 'signs') { d.signed = true; d.sign = id; }
   if (kind === 'page') d.paged = true; if (kind === 'letter') d.lettered = true;

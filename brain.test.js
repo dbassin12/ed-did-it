@@ -24,21 +24,21 @@ test('the first sitting is Ed, fed, bed, and then Ed goes to sleep', () => {
   assert.deepEqual(steps.map((x) => x.id ?? x.kind), ['Ed', 'fed', 'bed', 'night']);
   assert.deepEqual(steps.slice(0, 3).map((x) => x.letter), [null, 'f', 'b']); assert.ok(steps[1].trace && steps[2].trace);
 });
-test('four word turns with a different place for listening and signs each morning', () => {
+test('three word turns with listening and signs between them in alternating order', () => {
   const days = [[], [], [], []];
   play(4, { right: 1, see: (x, s) => {
     days[s.visits].push(x.balloons ? 'balloons' : x.cookies ? 'cookies' : x.kind === 'word' ? (x.own ? 'read' : 'slide') : x.kind);
   } });
   assert.deepEqual(days.slice(1), [
-    ['balloons', 'talk', 'slide', 'slide', 'cookies', 'balloons', 'page', 'night'],
-    ['cookies', 'balloons', 'slide', 'talk', 'slide', 'read', 'page', 'night'],
-    ['talk', 'balloons', 'slide', 'signs', 'slide', 'read', 'page', 'night'],
+    ['balloons', 'talk', 'slide', 'cookies', 'slide', 'page', 'night'],
+    ['balloons', 'cookies', 'slide', 'talk', 'slide', 'page', 'night'],
+    ['balloons', 'talk', 'slide', 'signs', 'slide', 'page', 'night'],
   ]);
 });
-test('a difficult sitting ends after three word turns', () => {
+test('a difficult sitting finishes within three word turns', () => {
   const state = play(2, { right: 1 }), words = [];
   play(1, { state, right: 0, see: x => { if (x.kind === 'word') words.push(x.id); } });
-  assert.equal(words.length, 3);
+  assert.ok(words.length >= 2 && words.length <= 3);
 });
 test('balloons and cookies review familiar words with letters that are switched on', () => {
   let builds = 0, cookies = 0;

@@ -3,12 +3,13 @@
 import { peek } from './family.js';
 import { visit } from './hello.js';
 import { ART } from './art.js';
-import { bringBack, found, isStar, morning, next, readable, record, startOver, toggle } from './brain.js';
+import { bringBack, found, isStar, morning, readable, record, startOver, toggle } from './brain.js';
 import { DIRT, STAR } from './dig.js';
 import { INK } from './ed.js';
 import { $, clear, ed, enter, game, gate, keepOld, link, named, nap, perform, press, recall, save, stage, surely } from './game.js';
 import { ease, tween } from './move.js';
-import { trailButton, openTrail, exitTrail } from './trail.js';
+import { trailButton, openTrail, exitTrail, outing } from './trail.js';
+import { regular, completed } from './regular.js';
 import { practice } from './play.js';
 import * as sound from './sound.js';
 import { print } from './stage.js';
@@ -22,7 +23,17 @@ const settle = () => { clear(); stage.clear('far'); stage.word = null; if (stage
 /** One step after another until it is time for bed. Leaving for another screen stops it. */
 async function sitting() {
   settle(); game.day ??= morning();
-  for (;;) { const step = game.step = next(game.state, game.day); if (step.kind === 'night') return night(); await STEPS[step.kind](step); }
+  for (;;) {
+    const step = game.step = regular(game.state, game.day);
+    if (step.kind === 'night') return night();
+    if (step.kind === 'outing') {
+      await outing(step.choices, (trip, result) => {
+        const {state,day} = completed(game.state, game.day, trip, result);
+        game.day = day;
+        if (state !== game.state) { game.state = state; save(); }
+      });
+    } else await STEPS[step.kind](step);
+  }
 }
 
 // ---------- the first day ----------

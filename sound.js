@@ -8,7 +8,7 @@ const decoded = new Map();  // unpacked (big), the least recently used first
 const KEEP = 6;
 
 // no-cache: always ask whether a file is still the newest. Old recordings with a new index would say the wrong things.
-export async function loadIndex() { const r = await fetch('voice/index.json?v=trail1', { cache: 'no-cache' }); if (!r.ok) throw new Error(`voice index: ${r.status}`); ({ cuts, slow } = await r.json()); }
+export async function loadIndex() { const r = await fetch('voice/index.json?v=mix1', { cache: 'no-cache' }); if (!r.ok) throw new Error(`voice index: ${r.status}`); ({ cuts, slow } = await r.json()); }
 /** The names of all the voice files. */
 export const banks = () => [...new Set([...Object.values(cuts), ...Object.values(slow)].map(([name]) => name))];
 /** Downloads one voice file, so its lines can play without a wait later. */
