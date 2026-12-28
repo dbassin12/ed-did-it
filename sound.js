@@ -7,7 +7,7 @@ const decoded = new Map();  // unpacked (big), the least recently used first
 const KEEP = 6;
 
 // no-cache: always ask whether a file is still the newest. Old recordings with a new index would say the wrong things.
-export async function loadIndex() { const r = await fetch('voice/index.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(`voice index: ${r.status}`); ({ cuts, slow } = await r.json()); }
+export async function loadIndex() { const r = await fetch('voice/index.json?v=family1', { cache: 'no-cache' }); if (!r.ok) throw new Error(`voice index: ${r.status}`); ({ cuts, slow } = await r.json()); }
 /** The names of all the voice files. */
 export const banks = () => [...new Set([...Object.values(cuts), ...Object.values(slow)].map(([name]) => name))];
 /** Downloads one voice file, so its lines can play without a wait later. */
@@ -45,7 +45,7 @@ export function unlock() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const out = ctx.createDynamicsCompressor(); out.connect(ctx.destination);
     voiceBus = ctx.createGain(); voiceBus.gain.value = 1.15; voiceBus.connect(out); ear = ctx.createAnalyser(); ear.fftSize = 512; voiceBus.connect(ear);
-    fxBus = ctx.createGain(); fxBus.gain.value = 0.5; fxBus.connect(out);
+    fxBus = ctx.createGain(); fxBus.gain.value = 0.38; fxBus.connect(out);
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }

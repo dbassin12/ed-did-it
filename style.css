@@ -73,3 +73,16 @@ body[data-scene=about] #about { visibility: visible; opacity: 1; } #about button
 #tools { display: flex; flex-wrap: wrap; gap: 10px; } .pill { min-height: 50px; padding: 0 22px; font: 700 17px/1.2 Andika, sans-serif; border-radius: 25px; background: var(--orange); color: #fff; } .pill.quiet { background: none; color: inherit; border: 2px solid currentColor; } .pill:disabled { opacity: .4; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) { .go, .go.ready::before, .pulse { animation: none; } }
+
+body:not([data-scene=start], [data-scene=home]) #family { display: none; }
+body[data-scene=start][data-family="visit"] #play { bottom: calc(var(--foot) + var(--u) * 32); }
+body[data-scene=start][data-family="visit"] #title { top: max(calc(var(--top) + 60px),calc(var(--u) * 52)); }
+body[data-scene=family] #again { visibility: hidden; }
+body[data-scene=family]:has(#go:not([hidden])) #again { visibility: visible; }
+
+.sign.speaking .card { fill: var(--sun); }
+
+@media (orientation:landscape) and (max-height:600px) {
+  body[data-scene=start] #title, body[data-scene=start][data-family="visit"] #title { top: calc(var(--u) * 34); }
+}
+body:is([data-scene=family], [data-scene=wake]) #world > .top { pointer-events: none; }

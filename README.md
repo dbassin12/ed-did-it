@@ -2,6 +2,10 @@
 
 **Play it: https://dbassin12.github.io/ed-did-it/**
 
+**[Where’s Mommy?](https://dbassin12.github.io/ed-did-it/?family)** Tap the heart on the title screen or word shelf to visit Ed’s family. Tap a parent to hear a greeting, a card to hear the word, or Ed to replay. The orange arrow starts a listening game. The visit leaves lesson progress alone. Reading **dad** in a regular lesson also brings both parents out to say hello.
+
+For a returning reader, use the same phone and browser or Home Screen icon as before. That is where the game keeps the words, letters, stars, and book pages.
+
 A phone and tablet game for a child who knows some letters and is ready to read first words. Mo the Mole digs up an egg. Out comes Ed, a baby dinosaur who can't read. The child reads a word, and Ed does it.
 
 - **Dig.** One letter of the word is missing. It is under one of the stones: "Dig up the letter that says /b/." A brand new letter is dug out of the dirt with a finger, starting anywhere and going any way he likes, and turns into a picture that starts with its sound.
@@ -30,6 +34,7 @@ Then open http://127.0.0.1:8765. To run the tests: `node --test`
 | --- | --- |
 | `app.js` | the title, the egg, home, good night and the page for grown-ups |
 | `steps.js`, `rail.js`, `dig.js` | the steps of a sitting, Mo's cart, and digging for letters |
+| `family.js`, `hello.js` | the parents’ visit and replay controls |
 | `brain.js` | decides what comes next and how much help to give |
 | `words.js` | the words, and the pages of the book |
 | `lines.js` | what Mo says, and the child's name |

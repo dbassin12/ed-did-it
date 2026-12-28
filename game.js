@@ -4,6 +4,7 @@ import { Dino } from './ed.js';
 import { NAME } from './lines.js';
 import { beat } from './move.js';
 import { ACTS, Show } from './acts.js';
+import { family } from './family.js';
 import { PAGE_ACTS } from './pages.js';
 import * as sound from './sound.js';
 import { Stage } from './stage.js';
@@ -136,7 +137,15 @@ export const clear = () => stage.clear('under', 'high', 'deep', 'top', 'near');
 
 /** Ed does what the word, or the page, says, while Mo tells about it. */
 const LAG = { gab: 2600, had: 900, hid: 1500, six: 300, ten: 300 };
-export async function perform(me, id, { page = false, quiet = false } = {}) {
+export async function perform(me, id, { page = false, quiet = false, visit = null } = {}) {
+  if (id === 'dad' && !page && sound.has('dad-hi')) {
+    const s = new Show(stage, ed, { signal: me.signal, fx: sound.fx, still: calm });
+    me.after(() => { if (!s.over) s.end(true); });
+    const parents = await family(s, me, speaker, visit);
+    if (visit) return parents;
+    await s.end();
+    return;
+  }
   let telling = !quiet; const told = quiet ? Promise.resolve() : me.wait(page ? 0 : LAG[id] ?? 450).then(() => me.say(page ? `p-${id}` : `s-${id}`)).then(() => { telling = false; });
   const eds = (mood) => { if (!telling || (id === 'gab' && mood === 'gab')) sound.blip(`ed-${mood}`); }; // Ed doesn't talk over Mo
   const s = new Show(stage, ed, { signal: me.signal, fx: sound.fx, still: calm, talk: async (m) => { if (typeof m !== 'number') return eds(m); await told; return me.say(`n-${m}`); } });

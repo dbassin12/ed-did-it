@@ -45,13 +45,22 @@ export async function word(step) {
     const ask = async (turn = me.turn(), key = line) => { turn.again = () => ask(); if (many < 3) rail.hint(turn); await turn.say(key); turn.remind((i) => { rail.hint(turn); return turn.say(i === 1 ? 'loud' : 'slide'); }); };
     rail.idle = (done) => { if (done) across.open(); else ask(me.turn(), 'keep'); }; ask(); rail.free(); await across; line = 'slide'; me.turn(); ed.face('ask'); await me.wait(200);
   }
+  // Give a familiar word a moment on its own. He can still reach for the cart.
+  if (own) {
+    const turn = me.turn(), slid = gate();
+    rail.idle = () => slid.open();
+    rail.free();
+    turn.say('what-3');
+    await Promise.race([me.wait(4200), slid]);
+    me.turn();
+  }
   const what = own ? (many % 2 ? 'own' : 'own2') : any(WHAT);
   const ask = async (turn = me.turn(), key = what) => { turn.again = () => ask(); await turn.say(key); turn.remind((i) => { if (own && !i) { rail.hint(turn); return turn.say('help'); } return turn.say(i ? 'pic' : what); }); };
   const choice = pick(me, step.options, picture, id, { oops: async (turn, other, n) => {
     rail.stop(); await turn.say('that', `w-${other}`); await turn.live(rail.back());
     if (n > 1) { await turn.live(rail.show()); rail.stop(); await turn.say(0.1, w); choice.show(turn); await turn.say('pic'); rail.free(); turn.remind(() => { choice.show(turn); return turn.say('pic'); }); } // twice wrong: Mo reads it, and shows which one it is
     else { rail.free(); rail.hint(turn); await turn.say('look'); turn.remind((i) => { if (!i) rail.hint(turn); return turn.say(i ? 'pic' : 'slide'); }); }
-  } }); rail.idle = (done) => { const turn = me.turn(); turn.again = () => ask(); if (done) ask(turn, 'pic'); else ask(turn, 'keep'); }; ask(); rail.free();
+  } }); rail.idle = (done) => { const turn = me.turn(); turn.again = () => ask(); if (done) ask(turn, 'pic'); else ask(turn, 'keep'); }; ask(me.turn(), own ? 'pic' : what); rail.free();
   await choice.right; rail.stop(); const { wrong } = choice, helped = !own || rail.far > 0 || wrong.length > 1, had = isStar(game.state, id), isNew = remember(step, { wrong, helped }), star = !had && isStar(game.state, id);
   await yes(me, id, choice); stage.cart.to({ x: stage.right + 80 }, 700, ease.in, me.signal); sound.fx('clunk'); stage.join(me.signal); await me.wait(320); await perform(me, id); ed.face('joy');
   if (star) { const s = stage.put(STAR, { x: stage.word.right * 0.8, y: TILE.y - 46, s: 4, o: 0 }, 'under'); sound.fx('star'); s.to({ s: 1.2, o: 1 }, 380, ease.back); stage.burst(s.x, s.y, STAR, { n: 10, speed: 220, up: 200, size: 0.5 }); await me.say('star'); }
@@ -72,8 +81,21 @@ export async function talk(step) {
   const marks = sound.marksOf(id), vowel = WORDS[id].units.findIndex((u) => 'aeiouE'.includes(u[0])), cuts = step.level === 0 ? [marks.length - 1] : step.level === 1 ? [Math.max(1, vowel)] : marks.map((_, i) => i).slice(1), edges = [0, ...cuts.map((i) => marks[i]?.at ?? 0), sound.lengthOf(id)]; // "be… d", then "b… ed", then "b… e… d"
   const tell = async (turn) => { for (let i = 0; i < edges.length - 1; i++) { mo.all.to({ y: -6 }, 120).then(() => mo.all.to({ y: 0 }, 160)); await turn.live(sound.piece(id, edges[i], edges[i + 1])); await turn.wait(step.level === 2 ? 330 : 520); } };
   const ask = async (turn = me.turn(), lead = []) => { turn.again = () => ask(); if (lead.length) { await turn.say(...lead); await tell(turn); } await tell(turn); await turn.say('guess'); turn.remind(async (i) => { if (i) return turn.say('pic'); await tell(turn); return turn.say('guess'); }); };
-  const choice = pick(me, step.options, picture, id, { ready: nap(1500), oops: async (turn, other, n) => { await turn.say('that', `w-${other}`); await turn.wait(200); if (n > 1 || step.options.length < 3) choice.show(turn); await ask(turn); } }); ask(me.turn(), game.state.talk < 3 ? ['talk-1'] : ['talk-2']);
-  await choice.right; remember(step, { wrong: choice.wrong }); mo.look('happy'); await yes(me, id, choice); down(); ed.root.to({ x: 0 }, 320, ease.both, me.signal); await me.wait(420); await perform(me, id); encore(me, id); await me.orange();
+  // The family visit is a listening turn. Let him hear mmm...om before seeing pictures.
+  if (step.visit) {
+    const turn = me.turn();
+    await turn.say('talk-2');
+    await turn.wait(360);
+    await tell(turn);
+    await turn.say('guess');
+    await turn.wait(800);
+  }
+  const choice = pick(me, step.options, picture, id, { ready: nap(step.visit ? 260 : 1500), oops: async (turn, other, n) => { await turn.say('that', `w-${other}`); await turn.wait(200); if (n > 1 || step.options.length < 3) choice.show(turn); await ask(turn); } });
+  if (step.visit) {
+    const turn = me.turn(); turn.again = () => ask();
+    turn.remind(() => ask());
+  } else ask(me.turn(), game.state.talk < 3 ? ['talk-1'] : ['talk-2']);
+  await choice.right; if (!step.visit) remember(step, { wrong: choice.wrong }); mo.look('happy'); await yes(me, id, choice); down(); ed.root.to({ x: 0 }, 320, ease.both, me.signal); await me.wait(420); await perform(me, id); encore(me, id); await me.orange();
 }
 
 // ---------- signs: hear a word, find it in print ----------

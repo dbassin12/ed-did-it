@@ -12,6 +12,10 @@ test('everything Mo and Ed can say has been recorded', () => {
   for (const id of Object.keys(ED)) has(`ed-${id}`);
   NUMBERS.forEach((_, i) => { if (i) has(`n-${i}`); });
 });
+test('the family visit has both greetings, the question and the listening game', () => {
+  for (const id of ['dad-hi', 'dad-ask', 'mom-here', 'mom-hi', 'w-dad', 'w-mom', 'w-bed', 'l-talk-2', 'l-guess']) has(id);
+  for (const id of ['dad', 'mom']) assert.equal(slow[id][3].length, 3);
+});
 test('every letter has its name, its sound and its picture word', () => { for (const l of ALPHABET) { has(`a-${l}`); has(`snd-${l}`); has(`like-${l}`); assert.ok(LIKE[l]); } });
 test('every word can be said, slid through slowly, and acted out', () => {
   for (const w of Object.keys(WORDS)) { has(`w-${w}`); has(`s-${w}`); }

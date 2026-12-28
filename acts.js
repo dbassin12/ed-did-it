@@ -10,9 +10,9 @@ const word = (t, size, fill = INK) => `<text x="0" y="0" font-family="Andika" fo
 const DUST = '<circle r="9" fill="#EBD9BC" opacity=".9"/>', DIRT = ['<circle r="5" fill="#6B3F2A"/>', '<circle r="3.500" fill="#8A5637"/>', '<rect x="-4" y="-3" width="8" height="6" rx="2" fill="#4F2D1F"/>'];
 const PARTY = ['#FF5C7A', '#FFC928', '#4C9BE8', '#6CBF4B', '#A66BD9'].map((c, i) => (i % 2 ? `<circle r="5" fill="${c}"/>` : `<rect x="-5" y="-3.500" width="10" height="7" rx="1.500" fill="${c}"/>`));
 const small = (name, s) => `<g transform="scale(${s})">${ART[name]}</g>`;
-const TIE = `<path d="M10 -76 L22 -76 L20 -68 L27 -34 L18 -22 L9 -34 L13 -68Z" fill="#E8453C" ${L(2.4)}/><path d="M12 -58 L23 -52 M10 -44 L25 -38" stroke="#FFE27A" stroke-width="3.500"/>`;
+export const TIE = `<path d="M10 -76 L22 -76 L20 -68 L27 -34 L18 -22 L9 -34 L13 -68Z" fill="#E8453C" ${L(2.4)}/><path d="M12 -58 L23 -52 M10 -44 L25 -38" stroke="#FFE27A" stroke-width="3.500"/>`;
 const STACHE = `<path d="M58 -24 C50 -32 38 -30 30 -20 C40 -20 48 -14 58 -16 C68 -14 76 -20 84 -22 C76 -32 66 -32 58 -24Z" fill="#7A3B1E" ${L(2.4)}/>`;
-const BOW = `<path d="M-6 -80 C-30 -100 -34 -70 -6 -78 C-6 -58 24 -60 -2 -80Z" fill="#FF5C9A" ${L(2.6)}/><circle cx="-6" cy="-79" r="5.500" fill="#FF8FBB" ${L(2.4)}/>`, LASH = line('M46 -68 l7 -6 M42 -72 l4 -8 M-6 -66 l-8 -5', 3);
+export const BOW = `<path d="M-6 -80 C-30 -100 -34 -70 -6 -78 C-6 -58 24 -60 -2 -80Z" fill="#FF5C9A" ${L(2.6)}/><circle cx="-6" cy="-79" r="5.500" fill="#FF8FBB" ${L(2.4)}/>`, LASH = line('M46 -68 l7 -6 M42 -72 l4 -8 M-6 -66 l-8 -5', 3);
 export const DAD = { skin: '#4FAE4E', dark: '#358A3A', belly: '#EAF6C8', spikes: '#FF9F1C', top: '', extra: STACHE, face: 'happy', size: 1.55 };
 export const MOM = { skin: '#A074D6', dark: '#7F55B5', belly: '#FBE6FF', spikes: '#FF8FBB', top: BOW, extra: LASH, face: 'happy', size: 1.35 };
 export const VET = { skin: '#5B9DF0', dark: '#3C7BCB', belly: '#E4F1FF', spikes: '#FFD93B', top: `<path d="M-22 -72 Q8 -92 38 -68 L36 -60 Q8 -82 -22 -64Z" fill="#fff" ${L(2.6)}/><circle cx="14" cy="-80" r="9" fill="#C9D6E3" ${L(2.6)}/><circle cx="14" cy="-80" r="3" fill="#fff"/>`, face: 'happy', size: 1.15 };

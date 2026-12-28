@@ -1,5 +1,7 @@
 // Runs the game: the title, the egg on the first day, waking Ed up, the shelf of words, one sitting after another, good night, and the page for grown-ups.
 //   first day: title -> egg -> read "Ed" and two more words -> good night          after that: title -> wake Ed -> shelf -> sitting -> good night
+import { peek } from './family.js';
+import { visit } from './hello.js';
 import { ART } from './art.js';
 import { bringBack, found, isStar, morning, next, readable, record, startOver, toggle } from './brain.js';
 import { DIRT, STAR } from './dig.js';
@@ -47,8 +49,10 @@ function nightSky() {
 }
 const BED = { x: 6, y: 0, s: 1.35 };
 /** Ed under his blanket. Returns the way to get him out again. */
-function tuckIn(bed = stage.put(ART.bed, BED, 'far')) {
+function tuckIn(bed = stage.put(ART.bed, BED, 'far'), wake = null) {
   const quilt = stage.put(ART.blanket, { x: 34, y: -22, s: 1.5 }, 'near'); ed.reset(); ed.face('sleep'); ed.tail.set({ o: 0 }); ed.shade.set({ o: 0 }); ed.root.set({ x: -14, y: -30, r: -8 });
+  // Small fingers often land on the blanket covering Ed.
+  if (wake) for (const part of [bed, quilt]) wake.scene.tap(part, wake.open);
   return () => { bed.el.remove(); quilt.el.remove(); ed.reset(); };
 }
 /** A little snore now and then, with a z floating up. Returns the way to stop. */
@@ -57,7 +61,8 @@ function snore(me) {
   return () => { on = false; };
 }
 async function wakeUp() {
-  const me = enter('wake'); settle(); stage.moveIn(0); const up = tuckIn(), quiet = snore(me), awake = gate(); me.after(up);
+  const me = enter('wake'), awake = gate(); settle(); stage.moveIn(0);
+  const up = tuckIn(undefined, { scene: me, open: awake.open }), quiet = snore(me); me.after(up);
   const ask = async (turn = me.turn()) => { turn.again = () => ask(); await turn.say('wake'); turn.remind(() => { turn.point(0, -110); return turn.say('wake'); }); }; ask(); me.tap(ed, awake.open, { label: 'Wake Ed up' }); await awake;
   me.turn(); quiet(); sound.hush(); ed.face('yawn'); sound.fx('up'); await ed.all.to({ sy: 1.08 }, 260, ease.out, me.signal); await ed.all.to({ sy: 1 }, 200, ease.both, me.signal); up(); ed.face('wow'); sound.fx('morning'); await me.say('ed-hi'); ed.face('joy'); await me.say(named('back')); game.day = morning(); home();
 }
@@ -75,7 +80,12 @@ async function night() {
 let shelf = 0; // which part of a long shelf is on screen
 function home() {
   const me = enter('home'), words = found(game.state).reverse(); // the newest ones first
-  settle(); $('#book').classList.toggle('none', !Object.keys(game.state.read).length); me.refit = home;
+  settle();
+  if (heart) {
+    heart.hidden = false;
+    me.tap(heart, () => familyStart(home));
+  }
+  $('#book').classList.toggle('none', !Object.keys(game.state.read).length); me.refit = home;
   const cols = Math.max(2, Math.min(7, Math.floor((stage.W - 16) / 126))), size = cols * 2, last = Math.max(0, Math.ceil(words.length / size) - 1), at = Math.min(shelf, last), l = $('#left'), r = $('#right');
   l.hidden = r.hidden = last === 0; l.disabled = at === 0; r.disabled = at === last; const turn = (d) => { sound.fx('whoosh'); shelf = at + d; home(); }; me.tap(l, () => turn(-1)); me.tap(r, () => turn(1));
   words.slice(at * size, (at + 1) * size).forEach((id, i, row) => {
@@ -90,7 +100,7 @@ function home() {
 // ---------- the page for grown-ups ----------
 function about(back) {
   const me = enter('about'), reset = $('#reset'), undo = $('#undo'); let sure = false, last = 0; $('#about').scrollTop = 0; sound.prepare('abc');
-  const count = () => { const n = game.state.abc.on.length, able = ORDER.filter((w) => readable(game.state, w)).length; $('#counted').textContent = `${n} ${n === 1 ? 'letter is' : 'letters are'} on, which makes ${able} ${able === 1 ? 'word' : 'words'}. ${found(game.state).length} read so far.`; };
+  const count = () => { const n = game.state.abc.on.length, able = ORDER.filter((w) => readable(game.state, w)).length; $('#counted').textContent = `${n} ${n === 1 ? 'letter is' : 'letters are'} on, which makes ${able} ${able === 1 ? 'word' : 'words'}. ${found(game.state).length} practiced so far, including words completed with help.`; };
   const tools = () => { sure = false; reset.textContent = 'Start over'; reset.disabled = !found(game.state).length; undo.hidden = !game.old; count(); };
   const row = (host, each) => { host.replaceChildren(...ALPHABET.map((l) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; each(b, l); return b; })); };
   row($('#letters'), (b, l) => { const show = () => { const on = game.state.abc.on.includes(l); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `Letter ${l}`); }; show(); me.tap(b, () => { sound.fx('tap'); game.state = toggle(game.state, l, Date.now()); save(); show(); count(); }); });
@@ -108,9 +118,32 @@ function about(back) {
 }
 
 // ---------- the title ----------
-let ready = false;
+// The normal URL still opens the regular game. The family link is just a shortcut.
+const heart = $('#family');
+let ready = false, firstVisit = new URLSearchParams(location.search).has('family');
+if (firstVisit) document.body.dataset.family = 'visit';
+function familyStart(back = title) {
+  firstVisit = false;
+  delete document.body.dataset.family;
+  sound.unlock();
+  visit(back);
+}
 function title(opening = false) {
   const me = enter('start'), known = Boolean(game.state.got.Ed), play = $('#play'); settle(); stage.moveIn(-152); play.disabled = !ready; play.classList.toggle('ready', ready);
+  $('#title p').textContent = firstVisit ? 'Where’s Mommy?' : 'You read it. Ed does it.';
+  if (heart) heart.hidden = !ready || firstVisit;
+  play.setAttribute('aria-label', firstVisit ? 'Play Where’s Mommy?' : 'Play');
+  if (firstVisit) {
+    peek(stage, ed, me);
+    const sign = stage.put(`<rect x="-89" y="-55" width="178" height="108" rx="20" fill="#FFF6DC" stroke="${INK}" stroke-width="4"/>${print('dad',0,24,78)}`, {y:102}, 'under');
+    if (ready) {
+      sign.el.classList.add('tapme');
+      me.tap(sign, () => familyStart(), { label: 'Read dad with Ed', ready: nap(0) });
+    }
+    me.tap(play, () => familyStart(), { ready: nap(0) });
+    return;
+  }
+  if (heart && ready) me.tap(heart, () => familyStart(), { ready: nap(opening ? 0 : 300) });
   if (known) ed.face('joy'); else { ed.root.set({ o: 0 }); me.after(() => ed.reset()); const egg = stage.put(ART.egg, { x: 0, y: 14, s: 1.45 }, 'cast'); me.after(() => egg.el.remove()); (async () => { for (;;) { await me.wait(2200); for (const r of [7, -7, 5, -5, 0]) await egg.to({ r }, 90, ease.both, me.signal); } })(); }
   me.tap(play, () => { sound.unlock(); sound.fx('right'); if (known) wakeUp(); else hatch(); }, { ready: nap(opening ? 0 : 300) });
 }
@@ -127,10 +160,10 @@ addEventListener('contextmenu', (e) => { if (!e.target.closest?.('#about')) e.pr
 // ---------- opening: fetch what the first minute needs, with the play button filling up as it comes ----------
 async function start(kept) {
   stage.add(ed); const known = recall(kept), linked = link().catch(() => {}); window.claude?.hot?.snapshot?.(() => ({ state: game.state })); title(true);
-  const need = ['mo', 'abc', 'words', 'w-h'], all = need.length + 2; let have = 0; const got = () => { have += 1; $('#play').style.setProperty('--loaded', Math.round((have / all) * 100)); };
+  const need = ['mo', 'abc', 'words', 'w-h', 'family', 'sounds', 'w-o'], all = need.length + 2; let have = 0; const got = () => { have += 1; $('#play').style.setProperty('--loaded', Math.round((have / all) * 100)); };
   await surely(sound.loadIndex); got(); const fonts = Promise.all([document.fonts.load('700 84px Andika', 'abc'), document.fonts.load('78px "Lilita One"', 'Ed')]).catch(() => {});
   await Promise.all([...need.map((n) => surely(() => sound.fetchBank(n)).then(got)), Promise.race([fonts, nap(4000)]).then(got), known ? null : Promise.race([linked, nap(3000)])]);
-  sound.prepare('mo', 'abc', 'words'); ready = true; if (document.body.dataset.scene === 'start') title(true);
+  sound.prepare('mo', 'abc', 'words', 'family'); ready = true; if (document.body.dataset.scene === 'start') title(true);
   await nap(3000); for (const n of sound.banks()) await surely(() => sound.fetchBank(n)); // the rest, so the game goes on if the connection drops, as in a car
 }
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
